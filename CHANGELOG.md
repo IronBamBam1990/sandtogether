@@ -21,14 +21,14 @@ separate Workshop item.
 - `publish-workshop.js`: finds the game's `steamworks.js` from `SANDUSTRY_APP` or from a clone placed in
   the game folder, and writes the real item id into the description.
 
-- **Client paste on 0.6.1**: the 0.6.1  variant now exposes  (, export ) and
-   (, export ) as well, so pasted pipes are linked on 0.6.1 and not only on 0.6.0.
+- **Client paste on 0.6.1**: the 0.6.1 `_pipeApi` variant now exposes `pastePlan` (`he`, export `iz`) and
+  `pasteLink` (`Pe`, export `X3`) as well, so pasted pipes are linked on 0.6.1 and not only on 0.6.0.
 - **Windows installer finds the game from its own location** (the Workshop folder or a copy inside the
   game folder) before trusting the registry, which can point at a stale Steam folder.
 
-**Verification on the real 0.6.1 build (Steam build 26811644).** : 43/43, none
-ambiguous.  on a clean 0.6.1 : no warnings, patched bundle parses. Two instances
-on one PC over LAN (): the client joins, receives the host's world and mirrors it
+**Verification on the real 0.6.1 build (Steam build 26811644).** `check-anchors.js`: 43/43, none
+ambiguous. `install.ps1` on a clean 0.6.1 `app.asar`: no warnings, patched bundle parses. Two instances
+on one PC over LAN (`--st-autotest`): the client joins, receives the host's world and mirrors it
 (147693 structures on both sides, same game fingerprint, both on 0.9.290-beta); a block placed by the
 client reaches the host and is confirmed in 9 ms; Ctrl+Z on the client removes it on both sides;
 projectiles and lights flow both ways. Not exercised live: Steam P2P, pipe paste, the 0.6.0 tools
