@@ -1,3 +1,32 @@
+## 0.9.290-beta
+
+**Community update for Sandustry 0.6.0 and 0.6.1.** Upstream stopped at 0.9.287-beta / game 0.5.7. This
+release merges five open upstream pull requests by **Depator** and makes the mod publishable as a
+separate Workshop item.
+
+- **Sandustry 0.6.0 compatibility** (upstream PR #22): all 42 bundle hooks re-anchored, gas pipe support
+  (segment test, typed pipeRun, undo snapshots).
+- **Sandustry 0.6.1 compatibility** (PR #29): new first variant for the 19 hooks that 0.6.1 re-minified,
+  including the undo export that silently matched the wrong symbol.
+- **0.6.0 content for clients** (PR #24): magnet, voidjuice ammo, linked pairs (thermal teleporter,
+  quantum portals), area gates, tech locks, laser `fromBeam`.
+- **Client paste** (PR #23): pasted pipes are linked on the host, signal wires are kept, no duplicate
+  paste when leaving copy mode. The linking needs the 0.6.0 `_pipeApi` variant; on other builds pipes
+  are forwarded as before.
+- **Live state sync** (PR #28): item pickups, item sprites, story steps and achievements, with the
+  `_wiApi` hook (43 hooks in total).
+- **Auto-update no longer hard-codes the Workshop item**: `st-main.js` looks at every subscribed
+  Workshop item that carries `src/sandtogether.js` and takes the highest version, so a fork published
+  under its own item updates itself too.
+- `publish-workshop.js`: finds the game's `steamworks.js` from `SANDUSTRY_APP` or from a clone placed in
+  the game folder, and writes the real item id into the description.
+
+**Verification.** The five branches merge with one trivial conflict (two adjacent host tick lines, both
+kept). `node --check` passes on all mod files. On a clean 0.5.6 bundle the patcher applies 38 of 43
+hooks, with the same 5 non-critical misses as upstream 0.9.287, and the patched bundle parses. The
+0.6.0 and 0.6.1 anchors are Depator's (reported 42/42 on the real builds); this merge has **not yet
+been played on 0.6.1**.
+
 ## 0.9.287-beta
 
 **Maintainer verification before release.** Merged as PR #21 and checked on the real 0.5.7 build:

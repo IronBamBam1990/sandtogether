@@ -99,4 +99,4 @@ then delete the `resources\app` folder
 (macOS: `Sandustry.app/Contents/Resources/app`).
 
 ---
-SandTogether by **Kamil Padula** · source: https://github.com/IronBamBam1990/sandtogether (MIT)
+SandTogether by **Kamil Padula** · source: https://github.com/dkdknight/sandtogether (MIT; fork of https://github.com/IronBamBam1990/sandtogether)

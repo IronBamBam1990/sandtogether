@@ -1,31 +1,28 @@
 # SandTogether — Co-op Multiplayer mod for Sandustry
 
-**Author: Kamil Padula** · Contributors: **dotNine**, **Knight-HD**, **DwoaC**, **Cr0ss0vr**, **TCentraL**, **UwUDev** · [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3784750764)
+**Original author: Kamil Padula** · Community update maintained by **Knight-HD** · Contributors: **Depator**, **Qustux**, **dotNine**, **DwoaC**, **Cr0ss0vr**, **TCentraL**, **UwUDev**
+
+> **This is a community fork** of [IronBamBam1990/sandtogether](https://github.com/IronBamBam1990/sandtogether), which stopped at Sandustry 0.5.7. It brings the mod up to **Sandustry 0.6.1** by integrating the open compatibility and sync pull requests by **Depator** (upstream #22, #23, #24, #28, #29). Still MIT, still © Kamil Padula.
 
 Play [Sandustry](https://store.steampowered.com/app/2764460/Sandustry/) together over the internet — no server, no port forwarding. Steam friend invites (or LAN), up to 4 players, one shared live world: digging, fluids, building, tools, resources and story progression synchronized. Steam achievements keep working.
 
-> ⚠️ Early Access game with no official mod loader — this mod patches the game files. Expect breakage after game updates; we re-anchor quickly (see `src/patches.json`).
+> ⚠️ This mod patches the game files (`bundle.js`). Expect breakage after game updates until the anchors in `src/patches.json` are re-matched.
 
 ## For players
 
-Subscribe on the Workshop, then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the mod folder **once** — since v0.9.39 the mod auto-updates itself from the Workshop folder at every game launch. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md). macOS support is community-contributed by **DwoaC** (LAN co-op verified on two Apple Silicon Macs; the Steam-invite callback fix from PR #3 awaits a live test).
+Download this repository (Code → Download ZIP) or subscribe to the Workshop item, then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the `dist-package` folder (or the Workshop mod folder) **once**. After a Workshop install the mod updates itself at every game launch from whichever SandTogether Workshop item you are subscribed to; if you are subscribed to both the original and this fork, the higher version wins, so unsubscribe from the one you do not want. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md).
 
-## Game versions (Steam branches)
+After every **game** update Steam restores `app.asar`: run the installer again.
 
-Pick the game branch in Steam: **Sandustry → Properties → Betas**. All players must run the **same game version and the same mod version**.
+## Game versions
 
-| Mod version | Game version / Steam branch |
-|-------------|-----------------------------|
-| **v0.9.162** (current, Workshop) | **0.5.5** (branch `0.5.5 with mod support`, same build as the default public version) |
-| [v0.9.161-beta](https://github.com/IronBamBam1990/sandtogether/archive/refs/tags/v0.9.161-beta.zip) | **0.5.2** (beta branch `mods`) — unzip, run `install.bat` from `dist-package` |
+All players must run the **same game version and the same mod version**.
 
-Old branch (`mods`, 0.5.2):
-
-![Steam branch: mods](docs/img/steam-branch-mods.png)
-
-New branch (`0.5.5 with mod support`):
-
-![Steam branch: 0.5.5](docs/img/steam-branch-055.png)
+| Mod version | Game version |
+|-------------|--------------|
+| **v0.9.290-beta** (this fork) | **0.6.1** (default Steam branch). 0.6.0 and 0.5.7 anchors are kept; 0.5.2-0.5.6 still install, minus the newest extras |
+| v0.9.287-beta (upstream) | 0.5.7 |
+| [v0.9.161-beta](https://github.com/IronBamBam1990/sandtogether/archive/refs/tags/v0.9.161-beta.zip) (upstream) | 0.5.2 |
 
 ## Architecture (for contributors)
 
@@ -64,4 +61,4 @@ PRs welcome. Keep changes host-authoritative (clients must never mutate the shar
 
 ## License
 
-[MIT](LICENSE) © Kamil Padula
+[MIT](LICENSE) © Kamil Padula and contributors

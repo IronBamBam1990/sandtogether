@@ -9,30 +9,33 @@
 const path = require('path');
 
 const APP_ID = 2764460; // Sandustry
-const GAME_SW = 'F:/SteamLibrary/steamapps/common/Sandustry/resources/app/node_modules/steamworks.js';
+// The game's own steamworks.js: SANDUSTRY_APP=<...>/resources/app, or a clone placed inside the game folder.
+const GAME_SW = [process.env.SANDUSTRY_APP, path.resolve(__dirname, '../../resources/app'), 'F:/SteamLibrary/steamapps/common/Sandustry/resources/app']
+  .filter(Boolean).map((d) => path.join(d, 'node_modules', 'steamworks.js')).find((d) => require('fs').existsSync(d));
+if (!GAME_SW) { console.error('steamworks.js not found - set SANDUSTRY_APP to <game>/resources/app (the mod must be installed)'); process.exit(1); }
 const CONTENT = path.resolve(__dirname, '../workshop/content');
 const PREVIEW = path.resolve(__dirname, '../workshop/preview.png');
 
 const TITLE = 'SandTogether — Co-op Multiplayer';
 const DESCRIPTION = `[h1]SandTogether — Co-op Multiplayer for Sandustry[/h1]
-[b]Author: Kamil Padula[/b] — [b]Contributors: dotNine, Knight-HD, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad., darkalien, Ylvakiller, Qustux, UwUDev[/b]
+[b]Author: Kamil Padula[/b] — update by [b]Knight-HD[/b] — [b]Contributors: Depator, dotNine, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad., darkalien, Ylvakiller, Qustux, UwUDev[/b]
 
 Play Sandustry together in ONE living world — the same sand, the same factory, the same fluids, streamed live between players. Up to 4 players, over the internet or on a LAN.
 
 [h2]🎮 Game versions[/h2]
-[b]v0.9.287+[/b] = game [b]0.5.7[/b]. Older game (0.5.2-0.5.6) still works, minus the newest extras. All players: same game + mod version.
+[b]v0.9.290+[/b] = game [b]0.6.1[/b] (also 0.6.0, 0.5.7). All players: same game + mod version. Community update; the original stopped at 0.5.7.
 
 [h2]⚠ AFTER SUBSCRIBING — READ THIS (ONE-TIME setup)[/h2]
 Sandustry has no mod loader yet, so after subscribing you run the installer [b]once[/b]:
 [olist]
 [*] Let Steam finish downloading the mod.
-[*] Open the mod folder: right-click Sandustry → Manage → Browse local files, go up one level, then open steamapps\\workshop\\content\\2764460\\3784750764\\.
+[*] Open the mod folder: right-click Sandustry → Manage → Browse local files, go up one level, then open steamapps\\workshop\\content\\2764460\\@ITEM@\\.
 [*] [b]Windows:[/b] right-click [b]install.bat[/b] → Run.  [b]macOS:[/b] double-click [b]install.command[/b], then launch via SandTogether-Launch.command or Steam.  [b]Linux:[/b] open a terminal [i]in the mod folder[/i] (right-click → Open in terminal) and run [b]bash install-linux.sh[/b] — running it from another folder gives "file not found"; Flatpak Steam or a second library: [b]bash install-linux.sh /path/to/steamapps/common/Sandustry[/b].
 [*] Launch the game. A [b]Multiplayer[/b] button appears in the main menu, and a SandTogether panel in the top-right corner.
 [/olist]
 From then on the mod updates itself at every launch, so both players always match.
 
-[b]Po polsku:[/b] Po zasubskrybowaniu wejdź do folderu moda (Steam → prawy na Sandustry → Zarządzaj → Przeglądaj pliki lokalne → folder wyżej → steamapps\\workshop\\content\\2764460\\3784750764\\) i kliknij prawym [b]install.bat[/b] → Uruchom — tylko RAZ. Potem mod aktualizuje się sam. W menu głównym pojawi się przycisk [b]Multiplayer[/b]. Pełna instrukcja: INSTRUKCJA.md.
+[b]Po polsku:[/b] Po zasubskrybowaniu wejdź do folderu moda (Steam → prawy na Sandustry → Zarządzaj → Przeglądaj pliki lokalne → folder wyżej → steamapps\\workshop\\content\\2764460\\@ITEM@\\) i kliknij prawym [b]install.bat[/b] → Uruchom — tylko RAZ. Potem mod aktualizuje się sam. W menu głównym pojawi się przycisk [b]Multiplayer[/b]. Pełna instrukcja: INSTRUKCJA.md.
 
 [h2]How to play[/h2]
 Main menu → [b]Multiplayer[/b] → pick how you want to connect:
@@ -79,9 +82,9 @@ Code contributors: [b]dotNine[/b] (player models, world auto-transfer, collision
 And to everyone whose precise reports shaped almost every release: [b]TCentraL[/b], [b]Warlow[/b], [b]derErste67[/b], [b]Akriz[/b], [b]tony.s.jennette[/b], [b]ZeroHazard[/b], [b]Tobi1Kenobi[/b], [b]Drewby[/b], [b]Spiddy[/b], [b]J.Slayer[/b], [b]Psychospark[/b] (our first Linux player), [b]MFeltmann[/b], [b]Dr. Ethulwulf Sauce[/b], [b]NanYu_sad.[/b], [b]ЗаКеЛьМан[/b], [b]星灵[/b], [b]Lofar666[/b], [b]Bobulator333[/b], [b]thatsmaik[/b], [b]uolkx[/b], [b]MIXUIL[/b], [b]Justin[/b], [b]Hooye!![/b], [b]Sprut[/b], [b]Maelle[/b], [b]Moonbugy[/b], [b]Knif Boiiiiiii[/b], [b]Sessional[/b], [b]friberg[/b], [b]Shadow City Empire[/b], [b]Clavius[/b], [b]Golden Pan please[/b], [b]hunters01[/b], [b]Lecker Bierchen[/b], [b]Lurkily[/b] — and everyone else who reported, tested and played.
 
 [h2]Open source / Contributing[/h2]
-Full source on GitHub: [url=https://github.com/IronBamBam1990/sandtogether]github.com/IronBamBam1990/sandtogether[/url] — MIT license. Bug fixes and features are welcome as pull requests; the README covers the architecture and dev workflow.
+Full source on GitHub: [url=https://github.com/dkdknight/sandtogether]github.com/dkdknight/sandtogether[/url] (fork of IronBamBam1990's) — MIT license. Bug fixes and features are welcome as pull requests; the README covers the architecture and dev workflow.
 
-[i]Polska wersja instrukcji w pliku INSTRUKCJA.md. Active development — feedback welcome![/i]`;
+[i]Polska wersja instrukcji w pliku INSTRUKCJA.md. Feedback welcome![/i]`;
 
 (async () => {
   const sw = require(GAME_SW);
@@ -106,8 +109,8 @@ Full source on GitHub: [url=https://github.com/IronBamBam1990/sandtogether]githu
   const vis = visArg === 'private' ? ws.UgcItemVisibility.Private : visArg === 'unlisted' ? ws.UgcItemVisibility.Unlisted : ws.UgcItemVisibility.Public;
   const details = {
     title: TITLE,
-    description: DESCRIPTION,
-    changeNote: 'v0.9.287-beta - SUPPORT FOR GAME 0.5.7. The 0.5.7 update broke 11 of the mod\u2019s hooks, so on 0.9.167 the installer warned "11 features did not match" and co-op ran half broken - most visibly, the host could not see blocks placed by the client. This release fixes that and brings a large pass over co-op sync, contributed by Qustux (huge thanks): pipes that could only be removed on the host, Ctrl+Z no longer touching the other player\u2019s blocks or colours, no ghosts or red copies after moving and demolishing, a faster and lighter world mirror (raw bytes instead of base64, only changed cells sent), and you now see what the other player is shooting, with its real sprite and light. Verified before release on the real 0.5.7 build: all 42 hooks match, clean install, the pipe fix from 0.9.166/167 still holds across a join, client-placed blocks reach the host, and the macOS/Linux installer passes install, re-run, game-update and old-install upgrade scenarios. UPDATE THE GAME TO 0.5.7 AND RE-RUN THE INSTALLER on every machine - all players need the same game and mod version.',
+    description: DESCRIPTION.split('@ITEM@').join(String(itemId)),
+    changeNote: 'v0.9.290-beta - SUPPORT FOR GAME 0.6.1 (and 0.6.0). Community update of SandTogether: the original stopped at game 0.5.7. Re-anchored bundle hooks for 0.6.0 and 0.6.1 (gas pipes included), 0.6.0 content for clients (magnet, voidjuice ammo, linked teleporters/portals, area gates, tech locks, laser fromBeam), client paste of linked pipes and signal wires, live sync of item pickups, item sprites, story steps and achievements - all contributed by Depator. Auto-update now follows whichever SandTogether Workshop item you are subscribed to. UPDATE THE GAME TO 0.6.1 AND RE-RUN THE INSTALLER on every machine - all players need the same game and mod version.',
     previewPath: PREVIEW,
     contentPath: CONTENT,
     visibility: vis,

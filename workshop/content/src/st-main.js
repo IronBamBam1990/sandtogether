@@ -440,7 +440,23 @@ function safeJson(o) { try { return JSON.parse(JSON.stringify(o, (k, v) => typeo
 // only ONCE — every subsequent update goes in on its own. An author with a newer local version than
 // Workshop is NOT rolled back (numeric comparison, updates only upwards).
 // ============================================================================
-const WORKSHOP_ITEM = '3784750764';
+// The mod can be published under more than one Workshop item (the original and community forks), so
+// the item is not hard-coded: every subscribed item that carries src/sandtogether.js is a candidate and
+// the highest version wins.
+function findWorkshopMod(steamapps) {
+  let best = null;
+  try {
+    const root = path.join(steamapps, 'workshop', 'content', '2764460');
+    for (const id of fs.readdirSync(root)) {
+      if (!/^\d+$/.test(id)) continue;
+      const dir = path.join(root, id);
+      const v = parseVer(path.join(dir, 'src', 'sandtogether.js'));
+      if (!v) continue;
+      if (!best || ((v[0] - best.v[0]) || (v[1] - best.v[1]) || (v[2] - best.v[2])) > 0) best = { dir, v, id };
+    }
+  } catch (e) {}
+  return best;
+}
 function parseVer(file) {
   try {
     const m = /const VER = "(\d+)\.(\d+)\.(\d+)/.exec(fs.readFileSync(file, 'utf8').slice(0, 4000));
@@ -642,7 +658,9 @@ function autoUpdateFromWorkshop() {
     let steamapps = __dirname;
     for (let i = 0; i < 8 && path.basename(steamapps).toLowerCase() !== 'steamapps'; i++) steamapps = path.dirname(steamapps);
     if (path.basename(steamapps).toLowerCase() !== 'steamapps') return;
-    const ws = path.join(steamapps, 'workshop', 'content', '2764460', WORKSHOP_ITEM);
+    const found = findWorkshopMod(steamapps);
+    if (!found) return;
+    const ws = found.dir;
     const wsMod = path.join(ws, 'src', 'sandtogether.js');
     const localMod = path.join(appDir, 'dist', 'js', 'sandtogether.js');
     if (!fs.existsSync(wsMod) || !fs.existsSync(localMod)) return;
@@ -650,7 +668,7 @@ function autoUpdateFromWorkshop() {
     if (!wv || !lv) return;
     const cmp = (wv[0] - lv[0]) || (wv[1] - lv[1]) || (wv[2] - lv[2]);
     if (cmp <= 0) return; // local >= Workshop → nothing to do (among others, the mod author)
-    log('AUTO-UPDATE: Workshop ma ' + wv.join('.') + ', locally ' + lv.join('.') + ' — updating...');
+    log('AUTO-UPDATE: Workshop item ' + found.id + ' has ' + wv.join('.') + ', locally ' + lv.join('.') + ' — updating...');
     fs.copyFileSync(wsMod, localMod);
     try { fs.copyFileSync(path.join(ws, 'src', 'st-main.js'), path.join(appDir, 'st-main.js')); } catch (e) {}
     try {
