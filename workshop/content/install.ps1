@@ -24,7 +24,16 @@ try { $steamRoot = (Get-ItemProperty "HKCU:\Software\Valve\Steam" -ErrorAction S
 if (-not $steamRoot -or -not (Test-Path $steamRoot)) { $steamRoot = "C:\Program Files (x86)\Steam" }
 Write-Host "Steam: $steamRoot"
 
-$candidates = @("$steamRoot\steamapps\common\Sandustry")
+$candidates = @()
+# The installer normally runs from <library>\steamapps\workshop\content\2764460\<item>, or from a copy
+# inside the game folder: walk up from the script first. The registry can point at a stale Steam folder.
+$up = $PSScriptRoot
+for ($i = 0; $i -lt 8 -and $up; $i++) {
+    if (Test-Path "$up\Sandustry.exe") { $candidates += $up }
+    if ((Split-Path $up -Leaf) -ieq 'steamapps') { $candidates += "$up\common\Sandustry" }
+    $up = Split-Path $up -Parent
+}
+$candidates += "$steamRoot\steamapps\common\Sandustry"
 $vdf = "$steamRoot\steamapps\libraryfolders.vdf"
 if (Test-Path $vdf) {
     foreach ($m in (Select-String '"path"\s+"(.+?)"' $vdf -AllMatches).Matches) {

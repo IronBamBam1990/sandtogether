@@ -1041,7 +1041,7 @@
 			"variants": [
 				{
 					"anchor": ",Ee=(e,t)=>{if(e.type!==t.type)return!1;const n=i.A.snapGridCellSize,r=t.x-e.x,o=t.y-e.y;if(Math.abs(r)+Math.abs(o)!==n)return!1;const a=ue(r,o),s=ue(-r,-o),l=se(e),c=se(t),d=0===(l.pipeConnectionMask&a)||0===(c.pipeConnectionMask&s);return l.pipeConnectionMask|=a,c.pipeConnectionMask|=s,d}",
-					"patched": ",Ee=(e,t)=>{if(e.type!==t.type)return!1;const n=i.A.snapGridCellSize,r=t.x-e.x,o=t.y-e.y;if(Math.abs(r)+Math.abs(o)!==n)return!1;const a=ue(r,o),s=ue(-r,-o),l=se(e),c=se(t),d=0===(l.pipeConnectionMask&a)||0===(c.pipeConnectionMask&s);return l.pipeConnectionMask|=a,c.pipeConnectionMask|=s,d},__stPipe=(window.SandTogether&&(window.SandTogether._pipeApi={get connect(){return Ee},get refresh(){return xe},get relink(){return ze},get at(){return ne},get path(){return Te},get run(){return Be},get sprite(){return te},get isSegment(){return V}}),0)",
+					"patched": ",Ee=(e,t)=>{if(e.type!==t.type)return!1;const n=i.A.snapGridCellSize,r=t.x-e.x,o=t.y-e.y;if(Math.abs(r)+Math.abs(o)!==n)return!1;const a=ue(r,o),s=ue(-r,-o),l=se(e),c=se(t),d=0===(l.pipeConnectionMask&a)||0===(c.pipeConnectionMask&s);return l.pipeConnectionMask|=a,c.pipeConnectionMask|=s,d},__stPipe=(window.SandTogether&&(window.SandTogether._pipeApi={get connect(){return Ee},get refresh(){return xe},get relink(){return ze},get at(){return ne},get path(){return Te},get run(){return Be},get sprite(){return te},get isSegment(){return V},get pastePlan(){return he},get pasteLink(){return Pe}}),0)",
 					"note": "game 0.6.1"
 				},
 				{

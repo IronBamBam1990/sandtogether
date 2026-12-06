@@ -21,11 +21,19 @@ separate Workshop item.
 - `publish-workshop.js`: finds the game's `steamworks.js` from `SANDUSTRY_APP` or from a clone placed in
   the game folder, and writes the real item id into the description.
 
-**Verification.** The five branches merge with one trivial conflict (two adjacent host tick lines, both
-kept). `node --check` passes on all mod files. On a clean 0.5.6 bundle the patcher applies 38 of 43
-hooks, with the same 5 non-critical misses as upstream 0.9.287, and the patched bundle parses. The
-0.6.0 and 0.6.1 anchors are Depator's (reported 42/42 on the real builds); this merge has **not yet
-been played on 0.6.1**.
+- **Client paste on 0.6.1**: the 0.6.1  variant now exposes  (, export ) and
+   (, export ) as well, so pasted pipes are linked on 0.6.1 and not only on 0.6.0.
+- **Windows installer finds the game from its own location** (the Workshop folder or a copy inside the
+  game folder) before trusting the registry, which can point at a stale Steam folder.
+
+**Verification on the real 0.6.1 build (Steam build 26811644).** : 43/43, none
+ambiguous.  on a clean 0.6.1 : no warnings, patched bundle parses. Two instances
+on one PC over LAN (): the client joins, receives the host's world and mirrors it
+(147693 structures on both sides, same game fingerprint, both on 0.9.290-beta); a block placed by the
+client reaches the host and is confirmed in 9 ms; Ctrl+Z on the client removes it on both sides;
+projectiles and lights flow both ways. Not exercised live: Steam P2P, pipe paste, the 0.6.0 tools
+(magnet, voidjuice, teleporters), item pickups and achievements. On older builds (0.5.6) the patcher
+still applies 38 of 43 hooks, with the same 5 non-critical misses as upstream 0.9.287.
 
 ## 0.9.287-beta
 
