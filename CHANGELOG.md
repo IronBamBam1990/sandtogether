@@ -1,3 +1,40 @@
+## 0.9.292-beta
+
+Two more pull requests by **Depator**, merged with fixes.
+
+**Security hardening (PR #25).**
+- LAN and direct hosting use a **session code**: the join address is now `ip:port/code`, and the host refuses
+  a connection without it (5 wrong codes per minute block the address). The code stays the same for the whole
+  game launch, so stopping and hosting again does not invalidate the address friends already have.
+- Steam: only members of the lobby are accepted as peers. WebSocket: Origin check, header and frame size caps.
+- Host checks client actions: message rate per client, dig size and options within the game's own limits,
+  relay only between session members. A rejected dig is logged with its shape.
+- UPnP port mapping is leased, not permanent.
+- Signed updates are implemented and **off** (`RELEASE_PUBKEY` empty). The auto-updater still only accepts
+  the items in `WORKSHOP_ITEMS`.
+- Join by address: one field, every host address listed (LAN, VPN), no false "Player left".
+
+**One patch engine (PR #26).** `st-patch-engine.js` is used by `patch.js`, the installers and the auto-updater,
+so they pick the same variants. `install.ps1` runs it through the game's own runtime and falls back to its
+PowerShell patcher. The patched bundle starts with a hook manifest; peers exchange their hook lists and the
+panel says which feature is unavailable. `PROTO_VER` (now 7) is separate from `VER`: releases with the same
+protocol sync fully. The three corraller diagnostic patches are gone (40 hooks). `tools/sync-dist.js`
+regenerates the shipped copies, `tools/test` holds 22 tests.
+- **Changed against the PR:** wildcard adaptation of anchors is opt-in (`--wildcard` / `ST_WILDCARD=1`), not
+  the default. On the 0.6.1 bundle it bound the dig hook to another function of the same shape. For a new
+  game build use `node src/check-anchors.js --emit <build>` and review the proposed variants.
+- `_wiApi` has a hook id; `sync-dist` knows the Workshop-only files.
+
+**Verification on the real 0.6.1 build.** `check-anchors.js` on the clean bundle: 40/40. `install.ps1` through
+the game's runtime: 47 changes, no warnings, manifest "40 applied, 0 auto-adapted, missing: none". Two
+instances: join, save transfer, mirror (656 structures on both sides, both on protocol 7, raw stream
+4-7 MB/s), host renderer reload keeps the peer's version. Five client digs built with the game's own
+`createCircle` (shovel, drill, beam, explosion profile, no options) are replayed on the host; digs with
+out-of-world coordinates are rejected. A structure placed by the client reaches the host. Join by address
+through the UI: refused without a code and with a wrong code, accepted with the right one; the code survives
+stop and re-host. No errors in either log. Not exercised live: Steam P2P and its lobby-member check, UPnP,
+the PowerShell fallback patcher, macOS/Linux installers.
+
 ## 0.9.291-beta
 
 **Sandustry 0.6.1 in the main line.** The 0.6.0/0.6.1 work by **Depator** (PRs #22, #23, #24, #28, #29),

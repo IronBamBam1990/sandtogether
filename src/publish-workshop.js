@@ -3,7 +3,7 @@
 // Author / Autor: KAMIL PADULA
 // Steam Workshop publisher. Creates/updates the Workshop item as PRIVATE so the
 // author can review the page before making it public.
-// Usage: node publish-workshop.js [existingItemId]
+// Usage: SANDUSTRY_DIR=<game folder> node publish-workshop.js [existingItemId]
 // ============================================================================
 'use strict';
 const path = require('path');
@@ -40,7 +40,7 @@ From then on the mod updates itself at every launch, so both players always matc
 [h2]How to play[/h2]
 Main menu → [b]Multiplayer[/b] → pick how you want to connect:
 [list]
-[*] [b]Host (Internet — direct)[/b] — recommended. The mod opens the port on your router by itself (UPnP) and shows your address [b]masked[/b], with show/hide and a copy button that never puts it on screen — safe to stream. Your friend pastes that address into [b]Join by address[/b] (the same button also covers LAN and VPN). Fastest route: no Steam relay servers.
+[*] [b]Host (Internet — direct)[/b] — recommended. The mod opens the port on your router by itself (UPnP) and shows your address [b]masked[/b], with show/hide and a copy button that never puts it on screen — safe to stream. Your friend pastes the full address (ends with /code) into [b]Join by address[/b] (the same button also covers LAN and VPN). Fastest route: no Steam relay servers.
 [*] [b]Host (Steam)[/b] + [b]Invite[/b] — zero setup, invite straight from your Steam friend list.
 [*] [b]Host LAN[/b] / [b]Join by address[/b] — same network, or a VPN mesh like Tailscale. One warning: from inside your own network you cannot reach your own public address — most routers refuse it — so when you are both on the same network, use the local 192.168.x.x address.
 [*] [b]Join by Lobby ID[/b] — paste an ID from the clipboard.
@@ -108,7 +108,7 @@ Full source on GitHub: [url=https://github.com/IronBamBam1990/sandtogether]githu
   const details = {
     title: TITLE,
     description: DESCRIPTION.split('@ITEM@').join(String(itemId)),
-    changeNote: 'v0.9.291-beta - SUPPORT FOR GAME 0.6.1 (and 0.6.0). Re-anchored bundle hooks for 0.6.0 and 0.6.1 (gas pipes included), 0.6.0 content for clients (magnet, voidjuice ammo, linked teleporters/portals, area gates, tech locks, laser fromBeam), client paste of linked pipes and signal wires, live sync of item pickups, item sprites and story steps - all contributed by Depator, integrated and verified on the real 0.6.1 build by Knight-HD (huge thanks to both). Also fixed: the auto-updater only trusts this Workshop item again, and after the host entered a world the mirror could silently stay in its slow fallback mode for the whole session. Old saves show the game’s own "Updating your world" window once: click OK, the mod waits for it. UPDATE THE GAME TO 0.6.1 AND RE-RUN THE INSTALLER on every machine - all players need the same game and mod version.',
+    changeNote: 'v0.9.292-beta - SECURITY AND INSTALLER UPDATE (both contributed by Depator). LAN / direct hosting now uses a session code: the join address is ip:port/code - copy the full address from the host panel, a join without the code is refused. Steam sessions accept only members of the lobby. The host checks client actions (rate, dig size) and message sizes. One shared patch engine for every installer and the auto-updater, and the panel now tells you when a hook is missing on a game build. Game 0.6.1 (also 0.6.0, 0.5.7). All players need the same mod version - the mod updates itself at launch. PREVIOUS (0.9.291): support for game 0.6.1 - after updating the game run the installer once more.',
     previewPath: PREVIEW,
     contentPath: CONTENT,
     visibility: vis,

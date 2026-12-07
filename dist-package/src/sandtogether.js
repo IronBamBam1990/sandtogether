@@ -17,6 +17,9 @@
 		} catch (e) {}
 	};
 	const VER = "0.9.292-beta";
+	// Wire protocol (messages and world packets). Peers with the same PROTO_VER sync fully even when VER
+	// differs; VER only orders releases for the auto-updater. Bump this on any incompatible change.
+	const PROTO_VER = 7;
 	const AUTHOR = "Kamil Padula";
 	const CONTRIBUTORS = "Depator, Qustux, dotNine, Knight-HD, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad.";
 	const VACUUM_CAPS = [500, 1000, 1500, 2000, 2500, 3000]; // capacity table from the game code (module 6420)
@@ -72,6 +75,7 @@
 			loading_world: "Loading the host's world... (a big map can take a few minutes — the game may look frozen)",
 			join_prompt: "Host address (ip or ip:port):",
 			ver_mismatch: "MOD VERSION MISMATCH — both players must update SandTogether!",
+			hooks_off: "Not synced on this game build: {0} (reinstall the mod: {1})",
 			waiting_world: "Connected. Waiting for host's world — HOST must click 'Send world', then you: menu → Load Game.",
 			unsupported: "⚠ Unsupported game version — the game updated and broke the mod. Re-run install, or check the Workshop page for an update.",
 			mp_btn: "Multiplayer",
@@ -139,6 +143,7 @@
 			loading_world: "Wczytywanie świata hosta... (duża mapa może potrwać kilka minut — gra może wyglądać na zawieszoną)",
 			join_prompt: "Adres hosta (ip lub ip:port):",
 			ver_mismatch: "RÓŻNE WERSJE MODA — obaj gracze muszą zaktualizować SandTogether!",
+			hooks_off: "Nie synchronizuje się na tej wersji gry: {0} (przeinstaluj moda: {1})",
 			waiting_world: "Połączono. Czekam na świat hosta — HOST musi kliknąć 'Wyślij świat', potem Ty: menu → Load Game.",
 			unsupported: "⚠ Niewspierana wersja gry — gra się zaktualizowała i rozjechała moda. Uruchom install ponownie albo sprawdź update na Warsztacie.",
 			mp_btn: "Multiplayer",
@@ -206,6 +211,7 @@
 			loading_world: "正在加载房主的世界...(大地图可能需要几分钟——游戏可能看起来像卡住了)",
 			join_prompt: "房主地址(ip 或 ip:port):",
 			ver_mismatch: "模组版本不匹配——双方玩家都必须更新 SandTogether!",
+			hooks_off: "此游戏版本无法同步：{0}（请重新安装模组：{1}）",
 			waiting_world: "已连接。正在等待房主的世界——房主需要点击'发送世界',然后你:菜单 → 加载游戏。",
 			unsupported: "⚠ 不支持的游戏版本——游戏已更新并导致模组失效。请重新运行安装程序,或前往创意工坊页面查看更新。",
 			mp_btn: "多人游戏",
@@ -785,6 +791,12 @@
 	}, 1000);
 
 	log("Renderer mod loaded", VER);
+	// the bundle (a module script, so it runs before DOMContentLoaded) announces its hooks in its first line
+	document.addEventListener("DOMContentLoaded", () => {
+		const h = ST._hooks;
+		if (!h) log("hooks: unknown (bundle patched by an older installer)");
+		else log("hooks: " + h.ok.length + " applied, " + (h.wild || []).length + " auto-adapted" + ((h.wild || []).length ? " [" + h.wild.join(",") + "]" : "") + ", missing: " + ((h.miss || []).join(",") || "none"));
+	});
 	// 0.9.161: the renderer's EXCEPTION RECORDER — every uncaught error and rejected promise ends up
 	// in the log file (the first 20). Without this a "static screen" left no trace at all.
 	window.addEventListener("error", (ev) => {
@@ -801,6 +813,46 @@
 		ST._lastRejection = { t: Date.now(), msg: m, stack: stk };
 		if (ST._winRejN <= 20) { try { log("UNHANDLED REJECTION:", m, stk); } catch (e) {} try { console.error("[SandTogether] REJECTION:", m, stk); } catch (e) {} }
 	});
+
+	// ------------------------------------------------------------------
+	// Version and hook exchange (mver)
+	// ------------------------------------------------------------------
+	// A peer that sent no PROTO_VER (older mod) is compatible only on the exact same release.
+	function sameProto(pp) { return !!pp && (pp.proto != null ? pp.proto === PROTO_VER : pp.modVer === VER); }
+	// Hooks the installer applied (first line of the patched bundle, see st-patch-engine.js); null = unknown.
+	function hookList() { const h = ST._hooks; return h && Array.isArray(h.ok) ? h.ok.concat(h.wild || []) : null; }
+	function mverMsg(reply) { const m = { t: "mver", v: VER, pv: PROTO_VER, gf: ST._gameFp || null, hk: hookList() }; if (reply) m.r = 1; return m; }
+	// patches.json ids each synced action needs, per side. Without them the action was silently dead.
+	const HOOK_FEATURES = {
+		dig: { client: ["dig"] },
+		build: { client: ["place"] },
+		vacuum: { client: ["vac"] },
+		pipes: { client: ["pipeRun"], host: ["pipeApi"] },
+		delete: { client: ["delSel"], host: ["demolExports"] },
+	};
+	// Features this session can't sync, with whose game lacks which hook. Unknown hook sets count as complete.
+	function checkHookFeatures() {
+		const off = {};
+		const lacks = (have, role, who) => {
+			if (!Array.isArray(have)) return;
+			for (const f in HOOK_FEATURES) for (const id of HOOK_FEATURES[f][role] || []) if (have.indexOf(id) < 0) (off[f] = off[f] || []).push(who + ":" + id);
+		};
+		const me = ST.net.role;
+		if (me === "host" || me === "client") {
+			lacks(hookList(), me, ST._myNick || "me");
+			for (const [, p] of ST.peers) lacks(p.hooks, me === "host" ? "client" : "host", p.nick || "?");
+		}
+		const sig = JSON.stringify(off);
+		if (sig !== ST._featOffSig) {
+			ST._featOffSig = sig;
+			if (sig !== "{}") {
+				log("HOOKS: not synced on this game build:", sig, "— reinstall the mod on that side");
+				setStatus(t("hooks_off", Object.keys(off).join(", "), [...new Set([].concat(...Object.values(off)).map((x) => x.split(":")[0]))].join(", ")), "#fd5");
+			}
+		}
+		ST._featOff = off;
+	}
+	const featOn = (f) => !(ST._featOff && ST._featOff[f]);
 
 	// ------------------------------------------------------------------
 	// Tools
@@ -1112,6 +1164,7 @@
 				ST._joinCode = null; ST._lanAddr = null; ST._directAddr = null;
 				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = [];
 				ST._gotHostWorld = false;
+				ST._featOff = null; ST._featOffSig = null; // the next session exchanges hook sets again
 				ST._lastAppliedSq = null; // drop the ack so it cannot throttle the next session
 				resetWorldQueue();        // queue, row hashes and congestion state are all per session
 				setClientPaused(false);
@@ -1167,7 +1220,7 @@
 				// a client whose own renderer did not reload afterwards never announces itself again, so the host kept
 				// "ver=unknown" for it for the whole session: CELL DELTA OFF, no raw stream, whole rows. Ask once;
 				// the peer answers with its own mver (msg.r), which is all the host needs.
-				for (const p of s.peers) { try { net.send({ t: "mver", v: VER, gf: ST._gameFp || null }, p.id); } catch (e) {} }
+				for (const p of s.peers) { try { net.send(mverMsg(), p.id); } catch (e) {} }
 			}
 			else if (s.role === "client") setStatus(t("status_client", s.peers.length + 1));
 		}).catch(() => {});
@@ -1346,7 +1399,7 @@
 			p.nick = msg.nick || "?";
 			ST.peers.set(from, p);
 			setStatus(t("players", ST.peers.size + 1));
-			try { net.send({ t: "mver", v: VER, gf: ST._gameFp || null }, from); } catch (e) {} // MOD version + GAME build fingerprint
+			try { net.send(mverMsg(), from); } catch (e) {} // MOD version + GAME build fingerprint
 			// old mod (≤0.9.7) doesn't know mver and won't reply — after 5s with no reply, ALARM (the "buddy on 0.9.0" case)
 			// "Old mod" check WITH RETRIES (0.9.88): no reply within 5 s doesn't mean old mod —
 			// the peer might be in the middle of loading a world, or their renderer is just coming up after a reload.
@@ -1355,7 +1408,7 @@
 					const pp = ST.peers.get(from);
 					if (!pp || pp.modVer) return;                       // we already know — done
 					if (attempt < 3) {
-						try { net.send({ t: "mver", v: VER, gf: ST._gameFp || null }, from); } catch (e) {}
+						try { net.send(mverMsg(), from); } catch (e) {}
 						setTimeout(() => askVer(attempt + 1), attempt === 1 ? 7000 : 13000);
 						return;
 					}
@@ -1431,11 +1484,14 @@
 			// delta, no raw stream, whole rows instead. Every local test we have run was measuring the v5
 			// fallback while both logs cheerfully said "mod version OK". Now the message answers itself once;
 			// msg.r marks the reply, so there is no ping-pong.
-			if (!msg.r) { try { net.send({ t: "mver", v: VER, gf: ST._gameFp || null, r: 1 }, from); } catch (e) {} }
-			if (msg.v !== VER) {
+			if (!msg.r) { try { net.send(mverMsg(true), from); } catch (e) {} }
+			if (p) { p.proto = msg.pv; p.hooks = Array.isArray(msg.hk) ? msg.hk : null; }
+			if (!sameProto(p || { modVer: msg.v, proto: msg.pv })) {
 				setStatus(t("ver_mismatch") + " [" + ((p && p.nick) || from) + ": " + msg.v + " / you: " + VER + "]", "#f66");
-				log("DIFFERENT MOD VERSIONS:", from, "ma", msg.v, "— I have", VER);
-			} else log("mod version OK at", (p && p.nick) || from, "->", msg.v);
+				log("DIFFERENT MOD VERSIONS:", from, "ma", msg.v, "proto", msg.pv, "— I have", VER, "proto", PROTO_VER);
+			} else if (msg.v !== VER) log("mod release differs at", (p && p.nick) || from, "->", msg.v, "/ mine", VER, "— same protocol v" + PROTO_VER + ", compatible");
+			else log("mod version OK at", (p && p.nick) || from, "->", msg.v);
+			checkHookFeatures();
 			// GAME build fingerprint (guard R3): different builds = different element enums/anchors → warn instead of silent corruption
 			if (msg.gf && ST._gameFp && msg.gf !== ST._gameFp) {
 				setStatus("⚠ DIFFERENT GAME BUILDS! [" + ((p && p.nick) || from) + "] — update the game on both sides", "#f66");
@@ -2342,14 +2398,14 @@
 			// stream, the packet format (v6 cell delta) and the binary wire. All three have to fall back together
 			// for anyone still on an older mod, so the check lives in one place.
 			let sameVerAll = ST.peers.size > 0;
-			for (const pp of ST.peers.values()) if (pp.modVer !== VER) sameVerAll = false;
+			for (const pp of ST.peers.values()) if (!sameProto(pp)) sameVerAll = false;
 			// 0.9.274: three things hang off this flag, and when it is false the mirror silently falls back to
 			// whole rows and no raw stream — which is what happened in the local test of 16.09 even though both
 			// sides logged "mod version OK". A flag that expensive should say who is holding it down.
 			if (!sameVerAll && now - (w.verLogT || 0) > 20000) {
 				w.verLogT = now;
 				const kto = [];
-				for (const [pid, pp] of ST.peers) if (pp.modVer !== VER) kto.push((pp.nick || "?") + " [" + pid + "] ver=" + (pp.modVer || "unknown"));
+				for (const [pid, pp] of ST.peers) if (!sameProto(pp)) kto.push((pp.nick || "?") + " [" + pid + "] ver=" + (pp.modVer || "unknown") + " proto=" + (pp.proto != null ? pp.proto : "?"));
 				log("CELL DELTA OFF (peer version): " + (kto.join(", ") || "no peers") + " — I am " + VER);
 			}
 			let willSendRaw = sameVerAll && ST.net.transport === "ws";
@@ -3861,6 +3917,7 @@
 	ST._delSel = (state) => {
 		try {
 			if (!isClientSync() || !ST.wsx.paused) return false;     // host and solo: the game does it itself
+			if (!featOn("delete")) return true;                       // the host can't replay it: keep the client unchanged
 			const cd = state.session && state.session.action && state.session.action.customData;
 			if (!cd || cd.selectedStructures === undefined) return false;
 			if (cd.mode !== 1 && cd.mode !== 3) return false;        // Selected / Moving — same as the game
@@ -3906,6 +3963,7 @@
 	ST._pipeRun = (state, positions, start, end) => {
 		try {
 			if (!isClientSync() || !ST.wsx.paused || ST._applyingNet) return;
+			if (!featOn("pipes")) return;
 			if (!start || !end) return;
 			// 0.9.256 (CAUSE OF BOTH REPORTS, straight from the log). One drag produced TWO entries
 			// in the history. The log shows this four times in a row, without exception:
@@ -4833,7 +4891,7 @@
 			const sh = state.shared;
 			const conv = arr(sh.conveyorBeltsAnimationIndex);
 			let sameVer = ST.peers.size > 0;
-			for (const pp of ST.peers.values()) if (pp.modVer !== VER) sameVer = false;
+			for (const pp of ST.peers.values()) if (!sameProto(pp)) sameVer = false;
 			// scalars — cheap, every 1 s as before
 			const m = {
 				t: "res",
@@ -4932,7 +4990,7 @@
 					// rides inside the 1 Hz message.
 					// a peer on an older mod has no "resz" handler, so for mixed versions we keep the old raw path
 					let rownaWersja = ST.peers.size > 0;
-					for (const pp of ST.peers.values()) if (pp.modVer !== VER) rownaWersja = false;
+					for (const pp of ST.peers.values()) if (!sameProto(pp)) rownaWersja = false;
 					if (rownaWersja && j != null && j.length > 8 * 1024) {
 						const ladunek = {}; ladunek[key] = ciezkie[key];
 						wyslijCiezkie(ladunek, key, j.length);
@@ -4950,7 +5008,7 @@
 				if (fj != null && fj !== ST._foliageSig) {
 					ST._foliageSig = fj;
 					let rownaW = ST.peers.size > 0;
-					for (const pp of ST.peers.values()) if (pp.modVer !== VER) rownaW = false;
+					for (const pp of ST.peers.values()) if (!sameProto(pp)) rownaW = false;
 					if (rownaW) wyslijCiezkie({ st: { foliage: modsAll.foliage } }, "foliage", fj.length);
 				}
 			}
@@ -6356,6 +6414,7 @@
 		// Anti-flood guard: while LOADING the world the game fires building:place for many structures at once
 		// (reconstruction). We don't forward for ~3s after a scene change — otherwise the host gets hundreds of positions from the save.
 		if (ST._loadGuardUntil && performance.now() < ST._loadGuardUntil) return false; // load → allow the local reconstruction, don't forward
+		if (!featOn("pipes") && isPipeType(state, structureType)) return true; // the host can't connect them: no half-built pipes
 		if (lim("plDiag2", 300)) log("CLIENT forward place:", structureType, "@", x, y, "(typeof " + typeof structureType + ")", data ? "z data" : "no data");
 		// KEY (fix "foundations can't be removed"): we also forward the structure's DATA. Foundations
 		// (box/slopes/color) carry their definition in data — without it the host built a DEGENERATE version, whose
@@ -7989,7 +8048,7 @@
 				};
 				mk("#5f5", ST._myNick || "Player", "(" + t("lb_you") + (role === "host" ? " · host)" : ")"));
 				for (const [, pr] of ST.peers) {
-					const ok = !pr.modVer || pr.modVer === VER;
+					const ok = !pr.modVer || sameProto(pr);
 					mk(ok ? "#5f5" : "#f66", pr.nick || "?", ok ? "" : pr.modVer);
 				}
 			}
@@ -8399,7 +8458,7 @@
 					return r;
 				};
 				pl2.appendChild(mk(ST._myNick || "Player", "(" + t("lb_you") + ") " + VER, true));
-				for (const [, pr] of ST.peers) pl2.appendChild(mk(pr.nick || "?", pr.modVer || "?", !pr.modVer || pr.modVer === VER));
+				for (const [, pr] of ST.peers) pl2.appendChild(mk(pr.nick || "?", pr.modVer || "?", !pr.modVer || sameProto(pr)));
 			}
 		}
 	}
@@ -8883,19 +8942,24 @@
 	// We were seeing the symptom the whole time — a problem that surfaced in the second hour of play left no
 	// not a trace in the log, because the limit was used up in the first minutes and another test had to be requested.
 	// Now the limit resets every window (5 minutes by default), and the suppressed entries are counted.
+	// A fixed window still muted a tag for up to 5 minutes after a burst and only reported the suppressed
+	// count if the tag fired again. Now: a token bucket (n per window, refilled continuously), suppressed
+	// counts flushed every 30 s, and SandTogether._logAll = true lifts the log limits for a test session.
 	const LIMW = new Map();
 	function lim(tag, n, windowMs) {
 		try {
-			const now6 = performance.now(), w = windowMs || 300000;
+			if (ST._logAll && tag !== "regFixN") return true; // regFixN throttles work, not the log
+			const now6 = performance.now(), cap = n || 10;
 			let s = LIMW.get(tag);
-			if (!s || now6 - s.t0 >= w) {
-				if (s && s.skipped) log("(" + tag + ": suppressed " + s.skipped + " similar entries in previous window)");
-				s = { t0: now6, used: 0, skipped: 0 }; LIMW.set(tag, s);
-			}
-			if (s.used < (n || 10)) { s.used++; return true; }
+			if (!s) { s = { tok: cap, t: now6, skipped: 0 }; LIMW.set(tag, s); }
+			s.tok = Math.min(cap, s.tok + (now6 - s.t) * cap / (windowMs || 300000)); s.t = now6;
+			if (s.tok >= 1) { s.tok -= 1; return true; }
 			s.skipped++; return false;
 		} catch (e) { return true; }
 	}
+	setInterval(() => {
+		try { for (const [tag, s] of LIMW) if (s.skipped) { log("(" + tag + ": suppressed " + s.skipped + " similar entries)"); s.skipped = 0; } } catch (e) {}
+	}, 30000);
 	// 0.9.219 (REVISION 3.2): an EMPTY catch ON AN ACTION PATH is the most expensive kind of silence in this mod.
 	// Within a single day it swallowed three bugs in a row for me: a ReferenceError in the measurement timestamp, the same bug
 	// in the host's time intent, and four references to a non-existent "from" in the creature handling (this last

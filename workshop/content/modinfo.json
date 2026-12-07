@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "kpadula.sandtogether",
   "name": "SandTogether - Co-op Multiplayer",
-  "version": "0.9.291-beta",
+  "version": "0.9.292-beta",
   "apiVersion": 1,
   "entry": "main.js",
   "description": "Co-op multiplayer for Sandustry 0.6.1: up to 4 players in one shared live world, over Steam invites, direct internet or LAN. By Kamil Padula, with the 0.6.0/0.6.1 work by Depator and Knight-HD.\n\nONE-TIME SETUP: this mod patches the game files, so subscribing is not enough. After Steam has downloaded it, open steamapps/workshop/content/2764460/<id of this item>/ and run install.bat (Windows), install.command (macOS) or bash install-linux.sh (Linux). Then launch the game: a Multiplayer button appears in the main menu. Run the installer again after every game update. After that the mod updates itself at each launch.\n\nAll players need the same game version and the same mod version.\n\nSource (MIT): https://github.com/IronBamBam1990/sandtogether",
