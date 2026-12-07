@@ -440,15 +440,17 @@ function safeJson(o) { try { return JSON.parse(JSON.stringify(o, (k, v) => typeo
 // only ONCE — every subsequent update goes in on its own. An author with a newer local version than
 // Workshop is NOT rolled back (numeric comparison, updates only upwards).
 // ============================================================================
-// The mod can be published under more than one Workshop item (the original and community forks), so
-// the item is not hard-coded: every subscribed item that carries src/sandtogether.js is a candidate and
-// the highest version wins.
+// Auto-update copies st-main.js out of the Workshop folder and runs it in the Electron MAIN process, with
+// full access to the machine. 0.9.290 took it from ANY subscribed item that carries src/sandtogether.js
+// (highest version wins), which let any Workshop upload with a big version number replace this mod on the
+// next launch. Only the items listed here are trusted; a fork that publishes its own item adds its id.
+const WORKSHOP_ITEMS = ['3784750764'];
 function findWorkshopMod(steamapps) {
   let best = null;
   try {
     const root = path.join(steamapps, 'workshop', 'content', '2764460');
     for (const id of fs.readdirSync(root)) {
-      if (!/^\d+$/.test(id)) continue;
+      if (!WORKSHOP_ITEMS.includes(id)) continue;
       const dir = path.join(root, id);
       const v = parseVer(path.join(dir, 'src', 'sandtogether.js'));
       if (!v) continue;

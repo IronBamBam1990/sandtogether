@@ -1,3 +1,31 @@
+## 0.9.291-beta
+
+**Sandustry 0.6.1 in the main line.** The 0.6.0/0.6.1 work by **Depator** (PRs #22, #23, #24, #28, #29),
+integrated and verified on 0.6.1 by **Knight-HD** as the community build 0.9.290-beta, is merged back
+unchanged. On top of it:
+
+- **Host forgot the client's mod version after its own renderer reloaded.** `ST.peers` is rebuilt from the
+  main process without `modVer`, and only a client announces itself when a renderer comes up. A host
+  that reloaded with a client already connected (entering a world, the game's "Updating your world" save
+  migration) kept `ver=unknown` for the whole session: `CELL DELTA OFF`, no raw stream, whole rows.
+  Measured on two local instances: ~115 KB/s in the fallback, 6-9 MB/s once the version is known. The
+  host now asks every peer for `mver` when its renderer comes up.
+- **Auto-update only trusts listed Workshop items again** (`WORKSHOP_ITEMS` in `st-main.js`). 0.9.290
+  accepted any subscribed item that carries `src/sandtogether.js`, and the updater runs that item's
+  `st-main.js` in the Electron main process.
+- **Achievement sharing from 0.9.290 is switched off** (`SHARE_ACHIEVEMENTS = false`). Any peer could send
+  arbitrary achievement ids and every other player unlocked them on their real Steam account. Achievements
+  unlock where the event fires, as in 0.9.287, until the message is validated on the host.
+- Workshop manifest id `kpadula.sandtogether`; docs and links point at the main repository again.
+
+**Verification on the real 0.6.1 build (Steam build 26751478).** `check-anchors.js` on a clean `app.asar`:
+43/43, none ambiguous. `install.ps1` over the previous 0.5.7 + 0.9.287 install: no warnings. Two instances
+over LAN (`--st-autotest`): join, save transfer and mirror (656 structures on both sides), a block placed
+by the client reaches the host (confirmed in 5 ms), demolition by the client (4 ms), zero swallowed
+errors in the log. Saves made before 0.6.x open with the game's "Updating your world" window; until OK is
+clicked the game sends no frames and the mod logs `BACKSTOP: no game state` (harmless). Not exercised
+live: Steam P2P, pipe paste, the 0.6.0 tools, item pickups, macOS/Linux installers.
+
 ## 0.9.290-beta
 
 **Community update for Sandustry 0.6.0 and 0.6.1.** Upstream stopped at 0.9.287-beta / game 0.5.7. This

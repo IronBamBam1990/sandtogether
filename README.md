@@ -1,8 +1,8 @@
 # SandTogether — Co-op Multiplayer mod for Sandustry
 
-**Original author: Kamil Padula** · Community update maintained by **Knight-HD** · Contributors: **Depator**, **Qustux**, **dotNine**, **DwoaC**, **Cr0ss0vr**, **TCentraL**, **UwUDev**
+**Author: Kamil Padula** · Contributors: **Depator**, **Knight-HD**, **Qustux**, **dotNine**, **DwoaC**, **Cr0ss0vr**, **TCentraL**, **UwUDev** · [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3784750764)
 
-> **This is a community fork** of [IronBamBam1990/sandtogether](https://github.com/IronBamBam1990/sandtogether), which stopped at Sandustry 0.5.7. It brings the mod up to **Sandustry 0.6.1** by integrating the open compatibility and sync pull requests by **Depator** (upstream #22, #23, #24, #28, #29). Still MIT, still © Kamil Padula.
+> Sandustry **0.6.0 / 0.6.1** support was contributed by **Depator** (PRs #22, #23, #24, #28, #29) and integrated and verified on the real 0.6.1 build by **Knight-HD**.
 
 Play [Sandustry](https://store.steampowered.com/app/2764460/Sandustry/) together over the internet — no server, no port forwarding. Steam friend invites (or LAN), up to 4 players, one shared live world: digging, fluids, building, tools, resources and story progression synchronized. Steam achievements keep working.
 
@@ -10,7 +10,7 @@ Play [Sandustry](https://store.steampowered.com/app/2764460/Sandustry/) together
 
 ## For players
 
-Download this repository (Code → Download ZIP) or subscribe to the Workshop item, then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the `dist-package` folder (or the Workshop mod folder) **once**. After a Workshop install the mod updates itself at every game launch from whichever SandTogether Workshop item you are subscribed to; if you are subscribed to both the original and this fork, the higher version wins, so unsubscribe from the one you do not want. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md).
+Subscribe on the Workshop (or download this repository: Code → Download ZIP), then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the `dist-package` folder (or the Workshop mod folder) **once**. After a Workshop install the mod updates itself at every game launch from the Workshop folder. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md).
 
 After every **game** update Steam restores `app.asar`: run the installer again.
 
@@ -20,9 +20,9 @@ All players must run the **same game version and the same mod version**.
 
 | Mod version | Game version |
 |-------------|--------------|
-| **v0.9.290-beta** (this fork) | **0.6.1** (default Steam branch). 0.6.0 and 0.5.7 anchors are kept; 0.5.2-0.5.6 still install, minus the newest extras |
-| v0.9.287-beta (upstream) | 0.5.7 |
-| [v0.9.161-beta](https://github.com/IronBamBam1990/sandtogether/archive/refs/tags/v0.9.161-beta.zip) (upstream) | 0.5.2 |
+| **v0.9.291-beta** (current, Workshop) | **0.6.1** (default Steam branch). 0.6.0 and 0.5.7 anchors are kept; 0.5.2-0.5.6 still install, minus the newest extras |
+| v0.9.287-beta | 0.5.7 |
+| [v0.9.161-beta](https://github.com/IronBamBam1990/sandtogether/archive/refs/tags/v0.9.161-beta.zip) | 0.5.2 |
 
 ## Architecture (for contributors)
 

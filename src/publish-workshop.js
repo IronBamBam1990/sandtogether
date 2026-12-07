@@ -18,12 +18,12 @@ const PREVIEW = path.resolve(__dirname, '../workshop/preview.png');
 
 const TITLE = 'SandTogether — Co-op Multiplayer';
 const DESCRIPTION = `[h1]SandTogether — Co-op Multiplayer for Sandustry[/h1]
-[b]Author: Kamil Padula[/b] — update by [b]Knight-HD[/b] — [b]Contributors: Depator, dotNine, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad., darkalien, Ylvakiller, Qustux, UwUDev[/b]
+[b]Author: Kamil Padula[/b] — [b]Contributors: Depator, Knight-HD, dotNine, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad., darkalien, Ylvakiller, Qustux, UwUDev[/b]
 
 Play Sandustry together in ONE living world — the same sand, the same factory, the same fluids, streamed live between players. Up to 4 players, over the internet or on a LAN.
 
 [h2]🎮 Game versions[/h2]
-[b]v0.9.290+[/b] = game [b]0.6.1[/b] (also 0.6.0, 0.5.7). All players: same game + mod version. Community update; the original stopped at 0.5.7.
+[b]v0.9.291+[/b] = game [b]0.6.1[/b] (also 0.6.0, 0.5.7). All players: same game + mod version.
 
 [h2]⚠ AFTER SUBSCRIBING — READ THIS (ONE-TIME setup)[/h2]
 Sandustry has no mod loader yet, so after subscribing you run the installer [b]once[/b]:
@@ -33,14 +33,14 @@ Sandustry has no mod loader yet, so after subscribing you run the installer [b]o
 [*] [b]Windows:[/b] right-click [b]install.bat[/b] → Run.  [b]macOS:[/b] double-click [b]install.command[/b], then launch via SandTogether-Launch.command or Steam.  [b]Linux:[/b] open a terminal [i]in the mod folder[/i] (right-click → Open in terminal) and run [b]bash install-linux.sh[/b] — running it from another folder gives "file not found"; Flatpak Steam or a second library: [b]bash install-linux.sh /path/to/steamapps/common/Sandustry[/b].
 [*] Launch the game. A [b]Multiplayer[/b] button appears in the main menu, and a SandTogether panel in the top-right corner.
 [/olist]
-From then on the mod updates itself at every launch, so both players always match.
+From then on the mod updates itself at every launch, so both players always match. [b]After a game update[/b] run the installer again. Old saves show the game's "Updating your world" window once: click OK.
 
 [b]Po polsku:[/b] Po zasubskrybowaniu wejdź do folderu moda (Steam → prawy na Sandustry → Zarządzaj → Przeglądaj pliki lokalne → folder wyżej → steamapps\\workshop\\content\\2764460\\@ITEM@\\) i kliknij prawym [b]install.bat[/b] → Uruchom — tylko RAZ. Potem mod aktualizuje się sam. W menu głównym pojawi się przycisk [b]Multiplayer[/b]. Pełna instrukcja: INSTRUKCJA.md.
 
 [h2]How to play[/h2]
 Main menu → [b]Multiplayer[/b] → pick how you want to connect:
 [list]
-[*] [b]Host (Internet — direct)[/b] — recommended. The mod opens the port on your router by itself (UPnP) and shows your address [b]masked[/b], with show/hide and a copy button that never puts it on screen — safe to stream. Your friend pastes that address into [b]Join by address[/b] (the same button also covers LAN and VPN). This is the fastest route: it does NOT go through Steam relay servers, which throttle bandwidth and add latency.
+[*] [b]Host (Internet — direct)[/b] — recommended. The mod opens the port on your router by itself (UPnP) and shows your address [b]masked[/b], with show/hide and a copy button that never puts it on screen — safe to stream. Your friend pastes that address into [b]Join by address[/b] (the same button also covers LAN and VPN). Fastest route: no Steam relay servers.
 [*] [b]Host (Steam)[/b] + [b]Invite[/b] — zero setup, invite straight from your Steam friend list.
 [*] [b]Host LAN[/b] / [b]Join by address[/b] — same network, or a VPN mesh like Tailscale. One warning: from inside your own network you cannot reach your own public address — most routers refuse it — so when you are both on the same network, use the local 192.168.x.x address.
 [*] [b]Join by Lobby ID[/b] — paste an ID from the clipboard.
@@ -51,7 +51,8 @@ Then press [b]Load last save & PLAY[/b] (or pick a save) — your world is sent 
 [list]
 [*] One shared live world: sand, fluids, digging, unlocked zones — a single authoritative simulation streamed in real time, with row-delta updates, fog-of-war skipping and rate control that adapts to your connection
 [*] Direct internet hosting with automatic router port opening (UPnP), or Steam invites, or LAN — with auto-reconnect on every transport
-[*] Every tool works for everyone: shovel, spray, firearms and rockets, vacuum, grabber, flamethrower, cryoblaster, demolisher
+[*] Every tool works for everyone: shovel, spray, firearms and rockets, vacuum, grabber, flamethrower, cryoblaster, demolisher, magnet
+[*] Game 0.6 content: gas pipes, voidjuice ammo, linked teleporters and portals, area gates, tech locks
 [*] One shared factory: build, demolish, move, copy-paste blueprints, pipes, signal wiring and buttons — from both sides
 [*] Shared team progression: research and upgrades pool, tech tree, story steps, objectives, critter collection, factory processes — with automatic repair of research broken by older versions
 [*] See your teammates: real player models with equipped tools, build ghosts, grabber crosshairs, off-screen arrows, team chat
@@ -60,9 +61,6 @@ Then press [b]Load last save & PLAY[/b] (or pick a save) — your world is sent 
 [*] Trilingual UI: English / Polski / 简体中文 (Simplified Chinese by NanYu_sad.), picked from your system language
 [*] Windows, macOS and Linux
 [/list]
-
-[h2]Performance[/h2]
-Only changed rows travel, compressed; incoming data is applied in slices so a big packet never freezes the picture (worst client frame: 237 ms before, ~16 ms now, past 20 MB/s). The host adapts its send rate to the link and the slowest client.
 
 [h2]The SandTogether panel (top-right)[/h2]
 [list]
@@ -77,14 +75,14 @@ The panel warns in red when mod or game versions differ between players. If some
 [b]Port forwarded and still nothing?[/b] The mod listens on [b]TCP 27777[/b] (TCP, not UDP), and the host Windows Firewall must let [b]Sandustry.exe[/b] through on public networks.
 
 [h2]💛 Thank you — this mod is community-built[/h2]
-Code contributors: [b]dotNine[/b] (player models, world auto-transfer, collision sync), [b]Knight-HD[/b] (building placement, grabber rework, teammate ghosts), [b]DwoaC[/b] (the macOS port — installer, launcher and the Steam-callback fix), [b]Cr0ss0vr[/b] (precise client demolish selection, foundation cleanup after demolition, and the report and first patch for progression not reaching the client — the trail that led to the 0.9.132 root cause), [b]TCentraL[/b] (blob-expanding red-tile cleanup — our sharpest tester who then sent code), [b]AlyxiaFox[/b] (congestion control for the world sync) [b]NanYu_sad.[/b] (the complete Simplified Chinese translation), [b]darkalien[/b] (root-caused the client-filter behaviour and filed the fix) [b]Ylvakiller[/b] (whose Factorio engineering articles set the direction for the 10x performance work in 0.9.153-155), [b]Qustux[/b] (game 0.5.6 support, join-hang and pacing fixes, per-player undo and the whole action preview) and [b]UwUDev[/b] (Linux installer fix).
+Code contributors: [b]Depator[/b] (the port to game 0.6.0 and 0.6.1: all bundle hooks, gas pipes, 0.6 content, linked pipe paste, item and story sync), [b]dotNine[/b] (player models, world auto-transfer, collision sync), [b]Knight-HD[/b] (building placement, grabber rework, teammate ghosts, the 0.6.1 community build), [b]DwoaC[/b] (the macOS port — installer, launcher and the Steam-callback fix), [b]Cr0ss0vr[/b] (precise client demolish selection, foundation cleanup after demolition, and the report and first patch for progression not reaching the client — the trail that led to the 0.9.132 root cause), [b]TCentraL[/b] (blob-expanding red-tile cleanup — our sharpest tester who then sent code), [b]AlyxiaFox[/b] (congestion control for the world sync) [b]NanYu_sad.[/b] (the complete Simplified Chinese translation), [b]darkalien[/b] (root-caused the client-filter behaviour and filed the fix) [b]Ylvakiller[/b] (whose Factorio engineering articles set the direction for the 10x performance work in 0.9.153-155), [b]Qustux[/b] (game 0.5.6 support, join-hang and pacing fixes, per-player undo and the whole action preview) and [b]UwUDev[/b] (Linux installer fix).
 
 And to everyone whose precise reports shaped almost every release: [b]TCentraL[/b], [b]Warlow[/b], [b]derErste67[/b], [b]Akriz[/b], [b]tony.s.jennette[/b], [b]ZeroHazard[/b], [b]Tobi1Kenobi[/b], [b]Drewby[/b], [b]Spiddy[/b], [b]J.Slayer[/b], [b]Psychospark[/b] (our first Linux player), [b]MFeltmann[/b], [b]Dr. Ethulwulf Sauce[/b], [b]NanYu_sad.[/b], [b]ЗаКеЛьМан[/b], [b]星灵[/b], [b]Lofar666[/b], [b]Bobulator333[/b], [b]thatsmaik[/b], [b]uolkx[/b], [b]MIXUIL[/b], [b]Justin[/b], [b]Hooye!![/b], [b]Sprut[/b], [b]Maelle[/b], [b]Moonbugy[/b], [b]Knif Boiiiiiii[/b], [b]Sessional[/b], [b]friberg[/b], [b]Shadow City Empire[/b], [b]Clavius[/b], [b]Golden Pan please[/b], [b]hunters01[/b], [b]Lecker Bierchen[/b], [b]Lurkily[/b] — and everyone else who reported, tested and played.
 
 [h2]Open source / Contributing[/h2]
-Full source on GitHub: [url=https://github.com/dkdknight/sandtogether]github.com/dkdknight/sandtogether[/url] (fork of IronBamBam1990's) — MIT license. Bug fixes and features are welcome as pull requests; the README covers the architecture and dev workflow.
+Full source on GitHub: [url=https://github.com/IronBamBam1990/sandtogether]github.com/IronBamBam1990/sandtogether[/url] — MIT license. Bug fixes and features are welcome as pull requests; the README covers the architecture and dev workflow.
 
-[i]Polska wersja instrukcji w pliku INSTRUKCJA.md. Feedback welcome![/i]`;
+[i]Feedback welcome![/i]`;
 
 (async () => {
   const sw = require(GAME_SW);
@@ -110,7 +108,7 @@ Full source on GitHub: [url=https://github.com/dkdknight/sandtogether]github.com
   const details = {
     title: TITLE,
     description: DESCRIPTION.split('@ITEM@').join(String(itemId)),
-    changeNote: 'v0.9.290-beta - SUPPORT FOR GAME 0.6.1 (and 0.6.0). Community update of SandTogether: the original stopped at game 0.5.7. Re-anchored bundle hooks for 0.6.0 and 0.6.1 (gas pipes included), 0.6.0 content for clients (magnet, voidjuice ammo, linked teleporters/portals, area gates, tech locks, laser fromBeam), client paste of linked pipes and signal wires, live sync of item pickups, item sprites, story steps and achievements - all contributed by Depator. Auto-update now follows whichever SandTogether Workshop item you are subscribed to. UPDATE THE GAME TO 0.6.1 AND RE-RUN THE INSTALLER on every machine - all players need the same game and mod version.',
+    changeNote: 'v0.9.291-beta - SUPPORT FOR GAME 0.6.1 (and 0.6.0). Re-anchored bundle hooks for 0.6.0 and 0.6.1 (gas pipes included), 0.6.0 content for clients (magnet, voidjuice ammo, linked teleporters/portals, area gates, tech locks, laser fromBeam), client paste of linked pipes and signal wires, live sync of item pickups, item sprites and story steps - all contributed by Depator, integrated and verified on the real 0.6.1 build by Knight-HD (huge thanks to both). Also fixed: the auto-updater only trusts this Workshop item again, and after the host entered a world the mirror could silently stay in its slow fallback mode for the whole session. Old saves show the game’s own "Updating your world" window once: click OK, the mod waits for it. UPDATE THE GAME TO 0.6.1 AND RE-RUN THE INSTALLER on every machine - all players need the same game and mod version.',
     previewPath: PREVIEW,
     contentPath: CONTENT,
     visibility: vis,

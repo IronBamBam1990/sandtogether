@@ -16,9 +16,9 @@
 			window.electron && window.electron.log && window.electron.log("info", "SandTogether:game", line);
 		} catch (e) {}
 	};
-	const VER = "0.9.290-beta";
+	const VER = "0.9.291-beta";
 	const AUTHOR = "Kamil Padula";
-	const CONTRIBUTORS = "Qustux, dotNine, Knight-HD, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad.";
+	const CONTRIBUTORS = "Depator, Qustux, dotNine, Knight-HD, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad.";
 	const VACUUM_CAPS = [500, 1000, 1500, 2000, 2500, 3000]; // capacity table from the game code (module 6420)
 	const RJ_FIRE = 11, RJ_FREEZINGICE = 12; // RJ enum values from the current build (for createAt on the host)
 	const MT_LIQUID = 2, MT_GAS = 4, MT_STATIC = 5; // MatterType from the current build — vacuum does NOT suck them up (vanilla)
@@ -1140,7 +1140,15 @@
 			}
 			// 0.9.262: these two lines used to carry hardcoded Polish text, bypassing the language table
 			// every other status message goes through. Now they use t() like the rest.
-			if (s.role === "host") setStatus(t("status_host", s.transport, s.peers.length + 1));
+			if (s.role === "host") {
+				setStatus(t("status_host", s.transport, s.peers.length + 1));
+				// 0.9.291: the HOST's renderer reloaded with clients already connected (entering a world, the game's
+				// "Updating your world" save migration). ST.peers is rebuilt from the main process without modVer, and
+				// a client whose own renderer did not reload afterwards never announces itself again, so the host kept
+				// "ver=unknown" for it for the whole session: CELL DELTA OFF, no raw stream, whole rows. Ask once;
+				// the peer answers with its own mver (msg.r), which is all the host needs.
+				for (const p of s.peers) { try { net.send({ t: "mver", v: VER, gf: ST._gameFp || null }, p.id); } catch (e) {} }
+			}
 			else if (s.role === "client") setStatus(t("status_client", s.peers.length + 1));
 		}).catch(() => {});
 	}
@@ -1414,7 +1422,7 @@
 		} else if (msg.t === "ach") {
 			if (ST.state && Array.isArray(msg.ids)) {
 				applyAchievements(ST.state, msg.ids, from);
-				if (ST.net.role === "host") net.send({ t: "ach", ids: msg.ids.slice(0, 50) }); // relay; the sender skips ids it has
+				if (SHARE_ACHIEVEMENTS && ST.net.role === "host") net.send({ t: "ach", ids: msg.ids.slice(0, 50) }); // relay; the sender skips ids it has
 			}
 		} else if (msg.t === "chat") {
 			const nick = (ST.peers.get(from) && ST.peers.get(from).nick) || "?";
@@ -4711,7 +4719,11 @@
 
 	// SHARED ACHIEVEMENTS: the game unlocks only where the event fires. Each side sends the ids that newly
 	// appear in store.achievements, the host relays them, and every player unlocks them too.
+	// 0.9.291: OFF by default. A peer could send any achievement id and the others unlocked it on their real
+	// Steam account (irreversible for them). Unlocks stay local, as before 0.9.288, until the message is validated.
+	const SHARE_ACHIEVEMENTS = false;
 	function syncAchievementsIfDue(state) {
+		if (!SHARE_ACHIEVEMENTS) return;
 		const now = performance.now();
 		if (now - (ST._achT || 0) < 1000) return;
 		ST._achT = now;
@@ -4723,6 +4735,7 @@
 		if (fresh.length) { net.send({ t: "ach", ids: fresh }); log("achievements shared:", fresh.join(",")); }
 	}
 	function applyAchievements(state, ids, from) {
+		if (!SHARE_ACHIEVEMENTS) return;
 		const integ = state.store.integrity;
 		if (integ && integ.cheatsUsed) return;   // same gate as the game
 		const plat = window.electron && window.electron.platform;

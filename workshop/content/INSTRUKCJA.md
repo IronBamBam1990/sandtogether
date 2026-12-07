@@ -79,4 +79,4 @@ Steam → Sandustry → Właściwości → Zainstalowane pliki → Sprawdź spó
 potem usuń folder `resources\app`.
 
 ---
-SandTogether — **Kamil Padula** · kod źródłowy: https://github.com/dkdknight/sandtogether (MIT; fork of https://github.com/IronBamBam1990/sandtogether)
+SandTogether — **Kamil Padula** · kod źródłowy: https://github.com/IronBamBam1990/sandtogether (MIT)
