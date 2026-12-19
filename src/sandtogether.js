@@ -5747,11 +5747,17 @@
 		for (const d of cur) {
 			if (!d) continue;
 			if (d._stOwn) { keep.push(d); continue; }
-			if (seen.has(d.id) || !d._stLocalT) continue;
-			if (now - d._stLocalT < 3000) keep.push(d); else dropDroneSprite(state, d.id);
+			if (!seen.has(d.id) && d._stLocalT && now - d._stLocalT < 3000) keep.push(d);
 		}
 		state.store.drones = keep;
 		for (const d of keep) addDroneSprite(state, d);
+		// The sprite table has to match the drone list exactly: a sprite without its drone is a drone frozen
+		// in mid-air. Found in a two-instance test (6 of 100 after the host reloaded a save mid-job), and
+		// what a player saw: the swarm moved for a second or two, then hung in the air.
+		try {
+			const sp = state.session.rendering.pixi.sprites.drones;
+			if (sp) { const ids = new Set(keep.map((d) => String(d.id))); for (const k of Object.keys(sp)) if (!ids.has(k)) dropDroneSprite(state, k); }
+		} catch (e) {}
 		// the client's counter is the one from the save it joined with: a drone deployed here would reuse
 		// a host id, and the game's spawn overwrites that sprite without removing the old one
 		try {
@@ -6480,6 +6486,9 @@
 	ST._drone = (state, drone) => {
 		if (!isClientSync() || !ST.wsx.paused || ST._applyingNet) return;
 		if (drone && drone.type === DR_LOCAL_ONLY) { drone._stOwn = true; return; } // steered here, by this player's keys
+		// the game creates this drone's sprite right after this hook WITHOUT removing one already under this
+		// id (a host drone the client counter collided with): that old sprite would stay on screen forever
+		try { if (state && drone) { dropDroneSprite(state, drone.id); const m = ST._drMap; if (m && m.has(drone.id)) { m.delete(drone.id); state.store.drones = state.store.drones.filter((o) => o.id !== drone.id); } } } catch (e) {}
 		try { net.send({ t: "act", k: "drone", d: drone }); drone._stLocalT = performance.now(); if (lim("drDiag", 20)) { let _dd = ""; try { _dd = JSON.stringify(drone && drone.data).slice(0, 300); } catch (e) {} log("CLIENT forward drone:", drone && drone.type, "@", drone && drone.x, drone && drone.y, "data=", _dd); } } catch (e) {}
 		// the whole swarm launches in one synchronous loop; once it ends, send the cells still waiting for a drone
 		if (drone && drone.type === "sweeper" && !ST._sweepQ) { ST._sweepQ = true; queueMicrotask(() => { ST._sweepQ = false; sendSweepJob(); }); }

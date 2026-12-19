@@ -91,6 +91,18 @@ test('haulers go whole only when their slow fields change or in the 2 s keyframe
   assert.strictEqual(t2.state.store.drones.length, 0, 'unknown hauler waits for its keyframe');
 });
 
+test('a drone sprite without its drone is removed (it would hang frozen in mid-air)', () => {
+  const t = load();
+  t.syncDrones(t.state, t.packDrones([sweeper(1, 10, 20)]));
+  const stray = { tex: 'X', anchor: { set() {} } };
+  t.sprites[42] = stray; t.children.push(stray); // e.g. a store object dropped by another path, its sprite left behind
+  t.state.store.drones.push({ id: 43, type: 'sweeper', x: 0, y: 0, data: {} }); // not the host's, not deployed here
+  t.addDroneSprite(t.state, t.state.store.drones[1]);
+  t.syncDrones(t.state, t.packDrones([sweeper(1, 11, 21)]));
+  assert.deepStrictEqual(Object.keys(t.sprites), ['1']);
+  assert.strictEqual(t.children.length, 1);
+});
+
 test("the client's own recon drone is kept and never adopted by a host drone", () => {
   const t = load();
   const recon = { id: 5, x: 1, y: 1, type: 'reconDrone', data: {}, _stOwn: true };
