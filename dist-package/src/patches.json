@@ -161,6 +161,42 @@
 			]
 		},
 		{
+			"id": "droneTick",
+			"name": "drone AI per frame (_droneTick: mirror client only eases host positions)",
+			"critical": false,
+			"variants": [
+				{
+					"anchor": "d=(e,t)=>{e.store.drones.forEach(n=>u(e,n,t)),(0,a.w)(e,t)}",
+					"patched": "d=(e,t)=>{const s=window.SandTogether&&window.SandTogether._droneTick&&window.SandTogether._droneTick(e,t);e.store.drones.forEach(n=>s&&!n._stOwn||u(e,n,t)),(0,a.w)(e,t)}",
+					"note": "game 0.6.1"
+				}
+			]
+		},
+		{
+			"id": "sweeperState",
+			"name": "sweeper swarm work list (window.__stSweeper)",
+			"critical": false,
+			"variants": [
+				{
+					"anchor": "const wu={positions:[],positionSet:new Set,origin:null,target:null,targetAnchor:null,dropOffMode:!1,reassignDropOffMode:!1}",
+					"patched": "const wu=window.__stSweeper={positions:[],positionSet:new Set,origin:null,target:null,targetAnchor:null,dropOffMode:!1,reassignDropOffMode:!1}",
+					"note": "game 0.6.1"
+				}
+			]
+		},
+		{
+			"id": "droneHome",
+			"name": "sweeper return target (_droneHome: a client's drones fly back to that client)",
+			"critical": false,
+			"variants": [
+				{
+					"anchor": "Xu.x=e.store.player.x+e.store.player.width/2,Xu.y=e.store.player.y+e.store.player.height/2",
+					"patched": "window.SandTogether&&window.SandTogether._droneHome&&window.SandTogether._droneHome(e,t,Xu)||(Xu.x=e.store.player.x+e.store.player.width/2,Xu.y=e.store.player.y+e.store.player.height/2)",
+					"note": "game 0.6.1"
+				}
+			]
+		},
+		{
 			"id": "proj",
 			"name": "projectile fire hook (_proj)",
 			"critical": false,
