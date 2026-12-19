@@ -161,6 +161,18 @@
 			]
 		},
 		{
+			"id": "droneTick",
+			"name": "drone AI per frame (_droneTick: mirror client only eases host positions)",
+			"critical": false,
+			"variants": [
+				{
+					"anchor": "d=(e,t)=>{e.store.drones.forEach(n=>u(e,n,t)),(0,a.w)(e,t)}",
+					"patched": "d=(e,t)=>{window.SandTogether&&window.SandTogether._droneTick&&window.SandTogether._droneTick(e,t)||e.store.drones.forEach(n=>u(e,n,t)),(0,a.w)(e,t)}",
+					"note": "game 0.6.1"
+				}
+			]
+		},
+		{
 			"id": "proj",
 			"name": "projectile fire hook (_proj)",
 			"critical": false,

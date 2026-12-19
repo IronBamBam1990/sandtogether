@@ -19,7 +19,7 @@
 	const VER = "0.9.292-beta";
 	// Wire protocol (messages and world packets). Peers with the same PROTO_VER sync fully even when VER
 	// differs; VER only orders releases for the auto-updater. Bump this on any incompatible change.
-	const PROTO_VER = 7;
+	const PROTO_VER = 8;
 	const AUTHOR = "Kamil Padula";
 	const CONTRIBUTORS = "Depator, Qustux, dotNine, Knight-HD, DwoaC, Cr0ss0vr, TCentraL, AlyxiaFox, NanYu_sad.";
 	const VACUUM_CAPS = [500, 1000, 1500, 2000, 2500, 3000]; // capacity table from the game code (module 6420)
@@ -4654,7 +4654,7 @@
 			R.parts.add(body.i | 0); R.got = R.parts.size;
 			if (body.last) R.n = body.n;
 			if (body.wi) applyWorldItems(state, body.wi);
-			if (body.dr) state.store.drones = body.dr;
+			if (body.dr) syncDrones(state, body.dr);
 			if (R.n != null && R.got >= R.n) {
 				let complete = true;
 				for (let i9 = 0; i9 < R.n; i9++) if (!R.parts.has(i9)) { complete = false; break; }
@@ -5634,11 +5634,108 @@
 			st.push = st.dropQ = st.dropD = st.sent = st.rx = 0;
 		} catch (e) { swallow("light probe", e); }
 	}
+	// DRONES. A sweeper swarm is 100-200+ drones and each full object is ~700 B of JSON, so sending
+	// store.drones 10x/s came to ~1.4 MB/s on the reliable channel the world stream shares. The mirror
+	// starved behind it ("gap 7816 ms, 1087 chunks left" on the client) until the swarm dissolved.
+	// Sweepers now travel as a flat [id, x, y, flags] list; the few other drone types keep full objects.
+	const DR_HAS_ITEM = 1, DR_RETURNING = 2;
+	function packDrones(list) {
+		const s = [], f = [];
+		for (const d of list || []) {
+			if (!d) continue;
+			if (d.type !== "sweeper") { f.push(d); continue; }
+			const dd = d.data || {};
+			s.push(d.id, Math.round(d.x), Math.round(d.y), (dd.inventory && dd.inventory.hasItem ? DR_HAS_ITEM : 0) | (dd.returningToPlayer ? DR_RETURNING : 0));
+		}
+		return { s, f };
+	}
+	// The game draws a drone only if pixi.sprites.drones[id] exists, and creates that sprite only when the
+	// drone is spawned on THIS machine — so the host's drones were invisible to the client and vice versa.
+	function addDroneSprite(state, d) {
+		try {
+			const px = state.session.rendering.pixi;
+			if (!px.sprites.drones || px.sprites.drones[d.id]) return;
+			const g = state.sandkit && state.sandkit.graphics && state.sandkit.graphics[d.type];
+			const tex = (g && g.texture) || px.textures.hauler;
+			const body = px.sprites.player && px.sprites.player.body; // only to reach the game's Sprite class
+			if (!tex || !body) return;
+			const s = new body.constructor(tex);
+			s.anchor.set(0.5);
+			s.x = d.x - state.session.camera.x; s.y = d.y - state.session.camera.y;
+			px.sprites.drones[d.id] = s;
+			px.foregroundEntitiesContainer.addChild(s);
+		} catch (e) { swallow("drone sprite", e); }
+	}
+	function dropDroneSprite(state, id) {
+		try {
+			const px = state.session.rendering.pixi, s = px.sprites.drones && px.sprites.drones[id];
+			if (s) { px.foregroundEntitiesContainer.removeChild(s); delete px.sprites.drones[id]; }
+		} catch (e) {}
+	}
+	// CLIENT: the host's drone list. Objects are kept by id so sprites survive; _droneTick eases them to
+	// the host's positions and the drone AI runs only on the host. Accepts the packed form and, from the
+	// world snapshot, a plain array of full objects.
+	function syncDrones(state, dr) {
+		const now = performance.now();
+		const m = ST._drMap || (ST._drMap = new Map());
+		const seen = new Set();
+		const cur = state.store.drones || [];
+		const upsert = (id, type, x, y, data) => {
+			let d = m.get(id);
+			if (!d) {
+				// a drone this client just deployed is already in the store, with its sprite: adopt it
+				d = cur.find((o) => o && o.id === id) || { id, type, x, y, data: data || {} };
+				m.set(id, d);
+			}
+			d.type = type; d._tx = x; d._ty = y; d._stLocalT = 0;
+			if (data) d.data = data;
+			seen.add(id);
+			return d;
+		};
+		if (Array.isArray(dr)) {
+			for (const o of dr) if (o && o.id != null) upsert(o.id, o.type, o.x, o.y, o.data);
+		} else if (dr && typeof dr === "object") {
+			const s = Array.isArray(dr.s) ? dr.s : [];
+			for (let i = 0; i + 3 < s.length; i += 4) {
+				const d = upsert(s[i], "sweeper", s[i + 1], s[i + 2], null);
+				const dd = d.data || (d.data = {});
+				const inv = dd.inventory || (dd.inventory = { element: 0, hasItem: false });
+				inv.hasItem = !!(s[i + 3] & DR_HAS_ITEM);
+				dd.returningToPlayer = !!(s[i + 3] & DR_RETURNING);
+			}
+			for (const o of Array.isArray(dr.f) ? dr.f : []) if (o && o.id != null) upsert(o.id, o.type, o.x, o.y, o.data);
+		} else return;
+		const keep = [];
+		for (const [id, d] of m) {
+			if (seen.has(id)) keep.push(d);
+			else { m.delete(id); dropDroneSprite(state, id); }
+		}
+		// deployed here but not confirmed yet: the host may still be adding it (or gave it another id)
+		for (const d of cur) {
+			if (!d || !d._stLocalT || seen.has(d.id)) continue;
+			if (now - d._stLocalT < 3000) keep.push(d); else dropDroneSprite(state, d.id);
+		}
+		state.store.drones = keep;
+		for (const d of keep) addDroneSprite(state, d);
+	}
+	// bundle patch "droneTick": true = skip the game's drone AI this frame. On a mirror client that AI used
+	// to fly the host's drones toward the CLIENT's player and kill them there, 10 times between packets.
+	ST._droneTick = (state, dt) => {
+		if (!isClientSync() || !ST.wsx.paused) return false;
+		const k = Math.min(1, (dt > 0 ? dt : 1 / 60) * 12);
+		for (const d of state.store.drones || []) {
+			if (d && d._tx != null) { d.x += (d._tx - d.x) * k; d.y += (d._ty - d.y) * k; }
+		}
+		return true;
+	};
 	function sendEntitiesIfDue(state) {
 		const now = performance.now();
 		if (now - ST._lastEnt < 100) return;
 		ST._lastEnt = now;
 		try {
+			// an older client assigns dr straight to store.drones, so it only gets the packed form from PROTO_VER 8 on
+			let packDr = ST.peers.size > 0;
+			for (const pp of ST.peers.values()) if (!sameProto(pp)) packDr = false;
 			net.send({
 				t: "ent",
 				pr: (state.store.projectiles || []).map(slimProj),
@@ -5650,7 +5747,7 @@
 					ST._alStat.sent += (q.length / 3) | 0;
 					return { p: q, o: dd };
 				})(),
-				dr: state.store.drones || [],
+				dr: packDr ? packDrones(state.store.drones) : (state.store.drones || []),
 				cr: state.store.creatures || {},
 				// 0.9.159: POSITIONS of living creatures 10x/s — the full list (store.mods) goes out only every 5s
 				// (the res section got heavy after 0.9.155), so the client was aiming the Herder at positions from 5s ago.
@@ -5666,7 +5763,7 @@
 		if (!state) return;
 		try {
 			ST.remoteProjectiles = msg.pr || []; // ghost render — NOT into the store (no double simulation)
-			if (msg.dr) state.store.drones = msg.dr;
+			if (msg.dr) syncDrones(state, msg.dr);
 			// 0.9.159: buckets IN-PLACE, not object replacement — the Herder's HUD holds a reference to
 			// the old collections and after replacement the counter "wouldn't refresh" despite fresh data every 100 ms.
 			// On top of that overlays.update("hotbar") — VANILLA refreshes the HUD only with this call (it makes it on
@@ -6336,7 +6433,7 @@
 	// the drone disappears. We forward the drone to the host, the host adds it authoritatively (its sim "brings it to life").
 	ST._drone = (state, drone) => {
 		if (!isClientSync() || !ST.wsx.paused || ST._applyingNet) return;
-		try { net.send({ t: "act", k: "drone", d: drone }); if (lim("drDiag", 20)) { let _dd = ""; try { _dd = JSON.stringify(drone && drone.data).slice(0, 300); } catch (e) {} log("CLIENT forward drone:", drone && drone.type, "@", drone && drone.x, drone && drone.y, "data=", _dd); } } catch (e) {}
+		try { net.send({ t: "act", k: "drone", d: drone }); drone._stLocalT = performance.now(); if (lim("drDiag", 20)) { let _dd = ""; try { _dd = JSON.stringify(drone && drone.data).slice(0, 300); } catch (e) {} log("CLIENT forward drone:", drone && drone.type, "@", drone && drone.x, drone && drone.y, "data=", _dd); } } catch (e) {}
 	};
 	// _proj (patch bundle on projectiles.push): the client fires the weapon → local projectile (sim paused = dead,
 	// the explosion doesn't work). We forward the projectile to the host; the host puts it into store.projectiles → its sim
@@ -7439,7 +7536,11 @@
 						let mx = 0; for (const x of arr) if (x && x.id > mx) mx = x.id;
 						d.id = mx + 1;
 					}
+					// keep the host's own counter ahead, or its next drone takes this id and the two share a sprite
+					const nid = state.store.meta && state.store.meta.nextId;
+					if (nid && typeof nid.drone === "number" && nid.drone <= d.id) nid.drone = d.id + 1;
 					arr.push(d);
+					addDroneSprite(state, d); // spawned on the client, so the host had no sprite for it
 					if (lim("drHDiag", 20)) log("HOST: client drone added", d.type, "@", d.x, d.y, "id=" + d.id, "(drones=" + arr.length + ")");
 				}
 			} else if (msg.k === "proj") {
