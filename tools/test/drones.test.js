@@ -82,6 +82,73 @@ test('a drone deployed here survives until the host confirms it, then is adopted
   assert.strictEqual(t.sprites[8], undefined);
 });
 
+const SWEEP = SRC.slice(SRC.indexOf('function sendSweepJob()'), SRC.indexOf('// _proj (patch bundle'));
+function loadSweep(role) {
+  let now = 1000;
+  const sent = [], phys = [];
+  const cells = new Set(['5,5', '6,5', '7,5', '9,9']); // cells holding an element
+  const wu = { positions: [], positionSet: new Set(), origin: null, target: null, targetAnchor: null };
+  const window = { __stSweeper: wu };
+  const ST = {
+    peers: new Map([['steam:1', { tx: 100, ty: 200 }]]),
+    FH: {
+      elements: { getElementTypeAtPos: (s, x, y) => (cells.has(x + ',' + y) ? 3 : 0), setPhysics: (s, x, y, m) => phys.push([x, y, m]) },
+      authorization: { canGrab: (s, x, y) => !(x === 6 && y === 5) },
+      constants: { PHYSICS: { AGGRESSIVE_SKIP: 7 } },
+    },
+  };
+  const api = new Function('window', 'ST', 'net', 'performance', 'worldBuffers', 'lim', 'log', 'isHostSync',
+    SWEEP + '\nreturn { sendSweepJob, hostSweepJob, sweeperClientTidy, droneHome: ST._droneHome };')(
+    window, ST, { send: (m) => sent.push(m) }, { now: () => now }, () => ({ W: 50, H: 50 }), () => false, () => {}, () => role === 'host');
+  return { ...api, wu, sent, phys, cells, state: { store: { drones: [], player: { width: 10, height: 20 } } }, advance: (ms) => { now += ms; } };
+}
+
+test('client sends the cells no drone has taken yet, with the drop-off target', () => {
+  const t = loadSweep('client');
+  t.wu.positions.push({ x: 5, y: 5, taken: true }, { x: 7, y: 5, taken: false }, { x: 9, y: 9, taken: false });
+  t.wu.target = { x: 400, y: 300, radius: 44 };
+  t.sendSweepJob();
+  assert.deepStrictEqual(t.sent, [{ t: 'act', k: 'sweep', p: [7, 5, 9, 9], tg: { x: 400, y: 300, radius: 44 } }]);
+});
+
+test('host merges a client job: only real, grabbable, in-world, new cells; freezes them; sets a target', () => {
+  const t = loadSweep('host');
+  t.wu.positions.push({ x: 9, y: 9, taken: false }); t.wu.positionSet.add('9,9');
+  t.hostSweepJob(t.state, { p: [5, 5, 6, 5, 7, 5, 9, 9, 8, 8, -1, 0, 60, 1, 1.5, 2], tg: { x: 400, y: 300, radius: 44 } });
+  assert.deepStrictEqual(t.wu.positions.map((q) => q.x + ',' + q.y), ['9,9', '5,5', '7,5']);
+  assert.deepStrictEqual(t.phys, [[5, 5, 7], [7, 5, 7]]);
+  assert.deepStrictEqual(t.wu.target, { x: 400, y: 300, radius: 44 });
+  t.hostSweepJob(t.state, { p: new Array(40002).fill(1), tg: { x: 1, y: 1, radius: 1 } });
+  assert.strictEqual(t.wu.positions.length, 3, 'oversized list ignored');
+});
+
+test('a client drone flies home to its owner on the host; others keep the game default', () => {
+  const t = loadSweep('host');
+  const out = { x: 0, y: 0 };
+  assert.strictEqual(t.droneHome(t.state, { data: { _stOwner: 'steam:1' } }, out), true);
+  assert.deepStrictEqual(out, { x: 105, y: 210 });
+  assert.strictEqual(t.droneHome(t.state, { data: {} }, out), false);
+  assert.strictEqual(t.droneHome(t.state, { data: { _stOwner: 'steam:gone' } }, out), false);
+});
+
+test('client trims emptied cells while the swarm works and resets the list once it is gone', () => {
+  const t = loadSweep('client');
+  t.wu.positions.push({ x: 5, y: 5, taken: true }, { x: 7, y: 5, taken: false });
+  t.wu.positionSet.add('5,5'); t.wu.positionSet.add('7,5');
+  t.wu.target = { x: 1, y: 1, radius: 1 };
+  t.sendSweepJob();
+  t.state.store.drones.push({ type: 'sweeper' });
+  t.cells.delete('5,5');
+  t.advance(300); t.sweeperClientTidy(t.state);
+  assert.deepStrictEqual(t.wu.positions.map((q) => q.x), [7]);
+  assert.deepStrictEqual([...t.wu.positionSet], ['7,5']);
+  t.state.store.drones.length = 0;
+  t.advance(1000); t.sweeperClientTidy(t.state);
+  assert.strictEqual(t.wu.positions.length, 1, 'kept during the first 3 s: the host may not have the drones yet');
+  t.advance(3000); t.sweeperClientTidy(t.state);
+  assert.deepStrictEqual([t.wu.positions.length, t.wu.target], [0, null]);
+});
+
 test('the world snapshot still delivers a plain array of full objects', () => {
   const t = load();
   t.syncDrones(t.state, [sweeper(3, 1, 2), { id: 4, x: 5, y: 6, type: 'hauler', data: { inventory: { amount: 0 } } }]);

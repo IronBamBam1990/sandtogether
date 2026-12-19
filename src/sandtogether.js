@@ -5726,6 +5726,7 @@
 		for (const d of state.store.drones || []) {
 			if (d && d._tx != null) { d.x += (d._tx - d.x) * k; d.y += (d._ty - d.y) * k; }
 		}
+		sweeperClientTidy(state);
 		return true;
 	};
 	function sendEntitiesIfDue(state) {
@@ -6434,7 +6435,65 @@
 	ST._drone = (state, drone) => {
 		if (!isClientSync() || !ST.wsx.paused || ST._applyingNet) return;
 		try { net.send({ t: "act", k: "drone", d: drone }); drone._stLocalT = performance.now(); if (lim("drDiag", 20)) { let _dd = ""; try { _dd = JSON.stringify(drone && drone.data).slice(0, 300); } catch (e) {} log("CLIENT forward drone:", drone && drone.type, "@", drone && drone.x, drone && drone.y, "data=", _dd); } } catch (e) {}
+		// the whole swarm launches in one synchronous loop; once it ends, send the cells still waiting for a drone
+		if (drone && drone.type === "sweeper" && !ST._sweepQ) { ST._sweepQ = true; queueMicrotask(() => { ST._sweepQ = false; sendSweepJob(); }); }
 	};
+	// SWEEPER. The game keeps the swarm's work list in one module object (bundle hook sweeperState): each
+	// drone carries its first cell in data.origin and takes the next one from that list. A client's list
+	// stayed on the client, so on the host every client drone moved one cell and then flew to the HOST
+	// player. The client now sends the list and the host merges it into its own.
+	function sendSweepJob() {
+		const wu = window.__stSweeper;
+		if (!wu || !wu.target) return;
+		const p = [];
+		for (const q of wu.positions) if (!q.taken) p.push(q.x, q.y);
+		try { net.send({ t: "act", k: "sweep", p, tg: { x: wu.target.x, y: wu.target.y, radius: wu.target.radius } }); } catch (e) {}
+		ST._sweepSentT = performance.now();
+		log("CLIENT sweeper job:", p.length / 2, "queued cells sent to the host");
+	}
+	function hostSweepJob(state, msg) {
+		const wu = window.__stSweeper, FH = ST.FH, tg = msg.tg, fin = Number.isFinite;
+		if (!wu || !FH || !Array.isArray(msg.p) || msg.p.length > 40000) return;
+		if (!tg || !fin(tg.x) || !fin(tg.y) || !fin(tg.radius)) return;
+		const { W, H } = worldBuffers(state);
+		const SKIP = FH.constants && FH.constants.PHYSICS ? FH.constants.PHYSICS.AGGRESSIVE_SKIP : null;
+		let n = 0;
+		for (let i = 0; i + 1 < msg.p.length; i += 2) {
+			const x = msg.p[i], y = msg.p[i + 1], k = x + "," + y;
+			if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= W || y >= H || wu.positionSet.has(k)) continue;
+			try {
+				if (!FH.elements.getElementTypeAtPos(state, x, y) || !FH.authorization.canGrab(state, x, y)) continue;
+				// the client froze the selected cells, but on its paused world that never reached a simulation
+				if (SKIP != null) FH.elements.setPhysics(state, x, y, SKIP);
+			} catch (e) { continue; }
+			wu.positions.push({ x, y, taken: false }); wu.positionSet.add(k); n++;
+		}
+		// with no target the game drops a pending list as soon as the host isn't holding the sweeper
+		if (n && !wu.target) { wu.target = { x: tg.x, y: tg.y, radius: tg.radius }; wu.targetAnchor = { x: tg.x, y: tg.y }; }
+		if (lim("swHDiag", 10)) log("HOST: client sweeper job,", n, "cells queued (list now " + wu.positions.length + ")");
+	}
+	// bundle hook droneHome: a client's sweeper flies back to (and dissolves at) that client, not the host
+	ST._droneHome = (state, drone, out) => {
+		const id = drone && drone.data && drone.data._stOwner;
+		const p = id && isHostSync() ? ST.peers.get(id) : null, pl = state.store.player;
+		if (!p || p.tx == null || !pl) return false;
+		out.x = p.tx + pl.width / 2; out.y = p.ty + pl.height / 2;
+		return true;
+	};
+	// CLIENT: the host's drones work through the list there; here, drop cells the mirror shows emptied (so
+	// the overlay shows what is left) and reset the list once the swarm is gone, as the game does on its side.
+	function sweeperClientTidy(state) {
+		const wu = window.__stSweeper, now = performance.now();
+		if (!wu || !ST._sweepSentT || now - (ST._sweepTidyT || 0) < 250) return;
+		ST._sweepTidyT = now;
+		if ((state.store.drones || []).some((d) => d && d.type === "sweeper")) {
+			const left = wu.positions.filter((q) => { try { return !!ST.FH.elements.getElementTypeAtPos(state, q.x, q.y); } catch (e) { return true; } });
+			if (left.length !== wu.positions.length) { wu.positions = left; wu.positionSet.clear(); for (const q of left) wu.positionSet.add(q.x + "," + q.y); }
+		} else if (now - ST._sweepSentT > 3000) {
+			wu.positions = []; wu.positionSet.clear(); wu.origin = null; wu.target = null; wu.targetAnchor = null;
+			ST._sweepSentT = 0;
+		}
+	}
 	// _proj (patch bundle on projectiles.push): the client fires the weapon → local projectile (sim paused = dead,
 	// the explosion doesn't work). We forward the projectile to the host; the host puts it into store.projectiles → its sim
 	// simulates the flight+explosion+damage authoritatively, the result comes back via the mirror/entity stream. (rocket/fusil)
@@ -7539,10 +7598,13 @@
 					// keep the host's own counter ahead, or its next drone takes this id and the two share a sprite
 					const nid = state.store.meta && state.store.meta.nextId;
 					if (nid && typeof nid.drone === "number" && nid.drone <= d.id) nid.drone = d.id + 1;
+					if (d.data && typeof d.data === "object") d.data._stOwner = fromId; // _droneHome flies it back to this player
 					arr.push(d);
 					addDroneSprite(state, d); // spawned on the client, so the host had no sprite for it
 					if (lim("drHDiag", 20)) log("HOST: client drone added", d.type, "@", d.x, d.y, "id=" + d.id, "(drones=" + arr.length + ")");
 				}
+			} else if (msg.k === "sweep") {
+				hostSweepJob(state, msg);
 			} else if (msg.k === "proj") {
 				// client fired a weapon → add the projectile to the host's store.projectiles → its sim simulates the flight+explosion
 				const p = msg.p;
