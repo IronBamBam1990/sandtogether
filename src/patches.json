@@ -167,7 +167,7 @@
 			"variants": [
 				{
 					"anchor": "d=(e,t)=>{e.store.drones.forEach(n=>u(e,n,t)),(0,a.w)(e,t)}",
-					"patched": "d=(e,t)=>{window.SandTogether&&window.SandTogether._droneTick&&window.SandTogether._droneTick(e,t)||e.store.drones.forEach(n=>u(e,n,t)),(0,a.w)(e,t)}",
+					"patched": "d=(e,t)=>{const s=window.SandTogether&&window.SandTogether._droneTick&&window.SandTogether._droneTick(e,t);e.store.drones.forEach(n=>s&&!n._stOwn||u(e,n,t)),(0,a.w)(e,t)}",
 					"note": "game 0.6.1"
 				}
 			]

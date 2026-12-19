@@ -1076,7 +1076,7 @@
 				ST._directMode = ev.transport === "ws" && !isLocalAddr(ev.host);
 				ST._directAddr = null; ST._lanAddr = null; ST._joinCode = null; autoLoadClear(); // new client session = fresh auto-load guard (0.9.72)
 				ST._gotHostWorld = false; // CRITICAL: world trust does NOT carry over between sessions (different host = different world; without a reset the mirror would overwrite the wrong world)
-				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = []; if (ST._projSent) ST._projSent.clear(); // state from the previous session = different coordinates/world
+				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); if (ST._drMap) ST._drMap.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = []; if (ST._projSent) ST._projSent.clear(); // state from the previous session = different coordinates/world
 				// own nick (localStorage) broadcast via the existing hello protocol — no changes to the IPC bridge
 				if (ST._nickCustom) { try { net.send({ t: "hello", nick: ST._nickCustom }); } catch (e) {} }
 				setStatus(t("joined", ev.transport));
@@ -1162,7 +1162,7 @@
 				autoLoadClear();
 				ST._greeted.clear(); ST.net.role = "idle"; ST.peers.clear(); removeAllPeerPuppets(); setStatus(t("offline"), "#aaa"); showInviteButton(false); ST.net.lobbyId = null; updateLobbyIdDisplay(); updatePingDisplay();
 				ST._joinCode = null; ST._lanAddr = null; ST._directAddr = null;
-				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = [];
+				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); if (ST._drMap) ST._drMap.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = [];
 				ST._gotHostWorld = false;
 				ST._featOff = null; ST._featOffSig = null; // the next session exchanges hook sets again
 				ST._lastAppliedSq = null; // drop the ack so it cannot throttle the next session
@@ -4585,7 +4585,7 @@
 					const isLast = donePhase && job.phase === 1;
 					const body = { sid: job.sid, i: job.sent };
 					if (job.phase === 0) body.s = part; else body.p = part;
-					if (isLast) { body.last = 1; body.n = job.sent + 1; body.wi = state.store.worldItems || []; body.dr = state.store.drones || []; }
+					if (isLast) { body.last = 1; body.n = job.sent + 1; body.wi = state.store.worldItems || []; body.dr = allPeersProto() ? packDrones(state.store.drones) : (state.store.drones || []); }
 					job.sent++;
 					if (donePhase) { job.phase++; job.cursor = 0; }
 					if (isLast) ST._snapJob = null;
@@ -5639,10 +5639,13 @@
 	// starved behind it ("gap 7816 ms, 1087 chunks left" on the client) until the swarm dissolved.
 	// Sweepers now travel as a flat [id, x, y, flags] list; the few other drone types keep full objects.
 	const DR_HAS_ITEM = 1, DR_RETURNING = 2;
+	// the recon drone is a personal camera steered by its owner's keys: it stays on that machine
+	const DR_LOCAL_ONLY = "reconDrone";
+	const allPeersProto = () => { let ok = ST.peers.size > 0; for (const pp of ST.peers.values()) if (!sameProto(pp)) ok = false; return ok; };
 	function packDrones(list) {
 		const s = [], f = [];
 		for (const d of list || []) {
-			if (!d) continue;
+			if (!d || d.type === DR_LOCAL_ONLY) continue;
 			if (d.type !== "sweeper") { f.push(d); continue; }
 			const dd = d.data || {};
 			s.push(d.id, Math.round(d.x), Math.round(d.y), (dd.inventory && dd.inventory.hasItem ? DR_HAS_ITEM : 0) | (dd.returningToPlayer ? DR_RETURNING : 0));
@@ -5683,8 +5686,12 @@
 		const upsert = (id, type, x, y, data) => {
 			let d = m.get(id);
 			if (!d) {
-				// a drone this client just deployed is already in the store, with its sprite: adopt it
-				d = cur.find((o) => o && o.id === id) || { id, type, x, y, data: data || {} };
+				// a drone this client just deployed is already in the store, with its sprite: adopt it.
+				// A new sweeper gets the fields its AI reads, or a save made now breaks that AI offline.
+				d = cur.find((o) => o && o.id === id && !o._stOwn) || { id, type, x, y, data: data || (type === "sweeper" ? {
+					origin: { x, y }, target: { center: { x, y }, radius: 44 }, currentTarget: null, movingToTarget: false,
+					currentSpeed: 0, pauseTimer: 0, initialPhase: false, inventory: { element: 0, hasItem: false }, returningToPlayer: false,
+				} : {}) };
 				m.set(id, d);
 			}
 			d.type = type; d._tx = x; d._ty = y; d._stLocalT = 0;
@@ -5712,14 +5719,23 @@
 		}
 		// deployed here but not confirmed yet: the host may still be adding it (or gave it another id)
 		for (const d of cur) {
-			if (!d || !d._stLocalT || seen.has(d.id)) continue;
+			if (!d) continue;
+			if (d._stOwn) { keep.push(d); continue; }
+			if (seen.has(d.id) || !d._stLocalT) continue;
 			if (now - d._stLocalT < 3000) keep.push(d); else dropDroneSprite(state, d.id);
 		}
 		state.store.drones = keep;
 		for (const d of keep) addDroneSprite(state, d);
+		// the client's counter is the one from the save it joined with: a drone deployed here would reuse
+		// a host id, and the game's spawn overwrites that sprite without removing the old one
+		try {
+			const nid = state.store.meta && state.store.meta.nextId;
+			if (nid && typeof nid.drone === "number") for (const id of seen) if (typeof id === "number" && nid.drone <= id) nid.drone = id + 1;
+		} catch (e) {}
 	}
-	// bundle patch "droneTick": true = skip the game's drone AI this frame. On a mirror client that AI used
-	// to fly the host's drones toward the CLIENT's player and kill them there, 10 times between packets.
+	// bundle patch "droneTick": true = skip the game's drone AI this frame for every drone not marked _stOwn.
+	// On a mirror client that AI flew the host's drones toward the CLIENT's player and killed them there,
+	// 10 times between packets. The client's own recon drone (_stOwn) still runs it: that is its steering.
 	ST._droneTick = (state, dt) => {
 		if (!isClientSync() || !ST.wsx.paused) return false;
 		const k = Math.min(1, (dt > 0 ? dt : 1 / 60) * 12);
@@ -5734,10 +5750,7 @@
 		if (now - ST._lastEnt < 100) return;
 		ST._lastEnt = now;
 		try {
-			// an older client assigns dr straight to store.drones, so it only gets the packed form from PROTO_VER 8 on
-			let packDr = ST.peers.size > 0;
-			for (const pp of ST.peers.values()) if (!sameProto(pp)) packDr = false;
-			net.send({
+			const msg = {
 				t: "ent",
 				pr: (state.store.projectiles || []).map(slimProj),
 				fl: (function () { const q = ST._flameQ; ST._flameQ = null; return q && q.length ? q : undefined; })(),
@@ -5748,7 +5761,7 @@
 					ST._alStat.sent += (q.length / 3) | 0;
 					return { p: q, o: dd };
 				})(),
-				dr: packDr ? packDrones(state.store.drones) : (state.store.drones || []),
+				dr: packDrones(state.store.drones),
 				cr: state.store.creatures || {},
 				// 0.9.159: POSITIONS of living creatures 10x/s — the full list (store.mods) goes out only every 5s
 				// (the res section got heavy after 0.9.155), so the client was aiming the Herder at positions from 5s ago.
@@ -5756,7 +5769,13 @@
 			// r[5],r[6]=vx,vy: the client integrates local physics between packets (flight, bounces off walls —
 			// previously we zeroed the velocities and the creatures jumped every 100 ms without animation).
 			en: (function () { try { const a = ST.FH.entities && ST.FH.entities.getAll ? ST.FH.entities.getAll(state) : null; return a ? a.map((c) => [c.id, Math.round(c.x), Math.round(c.y), c.capturing ? 1 : 0, c.type, Math.round((c.vx || 0) * 10) / 10, Math.round((c.vy || 0) * 10) / 10]) : undefined; } catch (e) { return undefined; } })(),
-			});
+			};
+			// an older client assigns dr straight to store.drones, so the packed form goes only to PROTO_VER 8 peers
+			if (allPeersProto()) net.send(msg);
+			else {
+				const full = state.store.drones || [];
+				for (const [pid, pp] of ST.peers) net.send(sameProto(pp) ? msg : Object.assign({}, msg, { dr: full }), pid);
+			}
 		} catch (e) {}
 	}
 	function applyEntities(msg) {
@@ -6434,6 +6453,7 @@
 	// the drone disappears. We forward the drone to the host, the host adds it authoritatively (its sim "brings it to life").
 	ST._drone = (state, drone) => {
 		if (!isClientSync() || !ST.wsx.paused || ST._applyingNet) return;
+		if (drone && drone.type === DR_LOCAL_ONLY) { drone._stOwn = true; return; } // steered here, by this player's keys
 		try { net.send({ t: "act", k: "drone", d: drone }); drone._stLocalT = performance.now(); if (lim("drDiag", 20)) { let _dd = ""; try { _dd = JSON.stringify(drone && drone.data).slice(0, 300); } catch (e) {} log("CLIENT forward drone:", drone && drone.type, "@", drone && drone.x, drone && drone.y, "data=", _dd); } } catch (e) {}
 		// the whole swarm launches in one synchronous loop; once it ends, send the cells still waiting for a drone
 		if (drone && drone.type === "sweeper" && !ST._sweepQ) { ST._sweepQ = true; queueMicrotask(() => { ST._sweepQ = false; sendSweepJob(); }); }
@@ -6442,35 +6462,53 @@
 	// drone carries its first cell in data.origin and takes the next one from that list. A client's list
 	// stayed on the client, so on the host every client drone moved one cell and then flew to the HOST
 	// player. The client now sends the list and the host merges it into its own.
+	// p = cells still waiting for a drone, tk = cells a drone already carries as its data.origin
+	const SWEEP_MAX = 40000; // numbers per list, i.e. 20000 cells
 	function sendSweepJob() {
 		const wu = window.__stSweeper;
 		if (!wu || !wu.target) return;
-		const p = [];
-		for (const q of wu.positions) if (!q.taken) p.push(q.x, q.y);
-		try { net.send({ t: "act", k: "sweep", p, tg: { x: wu.target.x, y: wu.target.y, radius: wu.target.radius } }); } catch (e) {}
+		const p = [], tk = [];
+		for (const q of wu.positions) (q.taken ? tk : p).push(q.x, q.y);
+		try { net.send({ t: "act", k: "sweep", p: p.slice(0, SWEEP_MAX), tk: tk.slice(0, SWEEP_MAX), tg: { x: wu.target.x, y: wu.target.y, radius: wu.target.radius } }); } catch (e) {}
 		ST._sweepSentT = performance.now();
-		log("CLIENT sweeper job:", p.length / 2, "queued cells sent to the host");
+		log("CLIENT sweeper job:", p.length / 2, "queued +", tk.length / 2, "assigned cells sent to the host");
 	}
 	function hostSweepJob(state, msg) {
 		const wu = window.__stSweeper, FH = ST.FH, tg = msg.tg, fin = Number.isFinite;
-		if (!wu || !FH || !Array.isArray(msg.p) || msg.p.length > 40000) return;
+		if (!wu || !FH || !Array.isArray(msg.p)) return;
 		if (!tg || !fin(tg.x) || !fin(tg.y) || !fin(tg.radius)) return;
+		// the host is in the middle of its own selection: merging would hand its cells to the client's drones
+		// and its tool switch would wipe the client's cells. The client's drones still do their first cell.
+		if (wu.dropOffMode || wu.reassignDropOffMode || (wu.positions.length > 0 && !wu.target)) { log("HOST: client sweeper job skipped — host has its own selection pending"); return; }
 		const { W, H } = worldBuffers(state);
 		const SKIP = FH.constants && FH.constants.PHYSICS ? FH.constants.PHYSICS.AGGRESSIVE_SKIP : null;
 		let n = 0;
-		for (let i = 0; i + 1 < msg.p.length; i += 2) {
-			const x = msg.p[i], y = msg.p[i + 1], k = x + "," + y;
-			if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= W || y >= H || wu.positionSet.has(k)) continue;
-			try {
-				if (!FH.elements.getElementTypeAtPos(state, x, y) || !FH.authorization.canGrab(state, x, y)) continue;
-				// the client froze the selected cells, but on its paused world that never reached a simulation
-				if (SKIP != null) FH.elements.setPhysics(state, x, y, SKIP);
-			} catch (e) { continue; }
-			wu.positions.push({ x, y, taken: false }); wu.positionSet.add(k); n++;
-		}
+		const add = (list, taken) => {
+			if (!Array.isArray(list)) return;
+			for (let i = 0; i + 1 < Math.min(list.length, SWEEP_MAX); i += 2) {
+				const x = list[i], y = list[i + 1], k = x + "," + y;
+				if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= W || y >= H || wu.positionSet.has(k)) continue;
+				try {
+					// the game's own selection rules: a grabbable element that is not a liquid or a gas
+					const ty = FH.elements.getElementTypeAtPos(state, x, y), cfg = ty ? FH.elements.getConfig(ty) : null;
+					if (!ty || (cfg && (cfg.isGrabbable === false || cfg.matterType === MT_LIQUID || cfg.matterType === MT_GAS))) continue;
+					if (!FH.authorization.canGrab(state, x, y)) continue;
+					// the client froze the selected cells, but on its paused world that never reached a simulation;
+					// unfrozen, the sand slides away and the drone finds its cell empty and gives up
+					if (SKIP != null) FH.elements.setPhysics(state, x, y, SKIP);
+				} catch (e) { continue; }
+				// taken cells go in as taken, so the game unfreezes them with the rest when the swarm ends
+				wu.positions.push({ x, y, taken }); wu.positionSet.add(k); n++;
+			}
+		};
+		add(msg.p, false);
+		add(msg.tk, true);
 		// with no target the game drops a pending list as soon as the host isn't holding the sweeper
-		if (n && !wu.target) { wu.target = { x: tg.x, y: tg.y, radius: tg.radius }; wu.targetAnchor = { x: tg.x, y: tg.y }; }
-		if (lim("swHDiag", 10)) log("HOST: client sweeper job,", n, "cells queued (list now " + wu.positions.length + ")");
+		if (n && !wu.target) {
+			const r = Math.max(4, Math.min(400, tg.radius));
+			wu.target = { x: tg.x, y: tg.y, radius: r }; wu.targetAnchor = { x: tg.x, y: tg.y };
+		}
+		if (lim("swHDiag", 10)) log("HOST: client sweeper job,", n, "cells merged (list now " + wu.positions.length + ")");
 	}
 	// bundle hook droneHome: a client's sweeper flies back to (and dissolves at) that client, not the host
 	ST._droneHome = (state, drone, out) => {
@@ -10906,7 +10944,7 @@
 			if (ST._curWid !== curWid) {
 				ST._curWid = curWid;
 				ST._grabTool = null;
-				ST._grabbedCells.clear(); ST._placedCells.clear();
+				ST._grabbedCells.clear(); ST._placedCells.clear(); if (ST._drMap) ST._drMap.clear();
 				ST._fireQ = []; ST._cryoQ = []; ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = [];
 				if (ST._dataSeen) ST._dataSeen.clear();
 				if (ST._dataEdited) ST._dataEdited.clear();
