@@ -45,7 +45,7 @@ test('sweepers pack to 4 numbers each, other drones stay whole', () => {
   const p = t.packDrones([sweeper(1, 10.4, 20.6, { inventory: { hasItem: true } }), sweeper(2, 5, 6, { returningToPlayer: true }), hauler, null]);
   assert.deepStrictEqual(p.s, [1, 10, 21, t.DR_HAS_ITEM, 2, 5, 6, t.DR_RETURNING]);
   assert.deepStrictEqual(p.f, [hauler]);
-  assert.deepStrictEqual(t.packDrones([{ id: 3, x: 0, y: 0, type: 'reconDrone', data: {} }]), { s: [], f: [] }, 'recon drone never leaves its owner');
+  assert.deepStrictEqual(t.packDrones([{ id: 3, x: 0, y: 0, type: 'reconDrone', data: {} }]), { s: [], f: [], h: [] }, 'recon drone never leaves its owner');
   const big = []; for (let i = 0; i < 200; i++) big.push(sweeper(i, 5974.123456, 6917.192933, {}));
   assert.ok(JSON.stringify(t.packDrones(big)).length < 6000, 'a 200-drone swarm must stay a few KB per packet');
 });
@@ -66,6 +66,29 @@ test('client keeps one object and one sprite per drone across packets, and drops
   assert.deepStrictEqual([obj1._tx, obj1._ty, obj1.data.inventory.hasItem], [50, 60, true]);
   assert.deepStrictEqual(obj1.data.origin, { x: 10, y: 20 }, 'mirrored sweeper carries the fields its AI reads offline');
   assert.strictEqual(t.state.store.meta.nextId.drone, 3, 'client counter moved past the host ids it has seen');
+});
+
+test('haulers go whole only when their slow fields change or in the 2 s keyframe, else as [id,x,y,speed]', () => {
+  const t = load();
+  const hauler = { id: 9, x: 10.4, y: 20.6, type: 'hauler', data: { lineId: 'L1', movingToTarget: false, currentSpeed: 0, pauseTimer: 0, inventory: { amount: 0 } } };
+  let p = t.packDrones([hauler]);
+  assert.deepStrictEqual([p.f.length, p.h], [1, []], 'first sight: whole');
+  t.syncDrones(t.state, p);
+  hauler.x = 50; hauler.data.currentSpeed = 123.4; hauler.data.pauseTimer = 0.5;
+  t.advance(100); p = t.packDrones([hauler]);
+  assert.deepStrictEqual([p.f.length, p.h], [0, [9, 50, 21, 123]], 'only fast fields moved');
+  t.syncDrones(t.state, p);
+  const obj = t.state.store.drones[0];
+  assert.deepStrictEqual([obj._tx, obj.data.currentSpeed, t.state.store.drones.length], [50, 123, 1]);
+  hauler.data.inventory = { amount: 3 };
+  t.advance(100); p = t.packDrones([hauler]);
+  assert.strictEqual(p.f.length, 1, 'cargo changed: whole again');
+  t.advance(100); assert.strictEqual(t.packDrones([hauler]).f.length, 0);
+  t.advance(2100); assert.strictEqual(t.packDrones([hauler]).f.length, 1, 'keyframe');
+  assert.strictEqual(t.packDrones([hauler], true).f.length, 1, 'world snapshot: always whole');
+  const t2 = load();
+  t2.syncDrones(t2.state, { s: [], f: [], h: [9, 1, 2, 3] });
+  assert.strictEqual(t2.state.store.drones.length, 0, 'unknown hauler waits for its keyframe');
 });
 
 test("the client's own recon drone is kept and never adopted by a host drone", () => {

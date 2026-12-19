@@ -4585,7 +4585,7 @@
 					const isLast = donePhase && job.phase === 1;
 					const body = { sid: job.sid, i: job.sent };
 					if (job.phase === 0) body.s = part; else body.p = part;
-					if (isLast) { body.last = 1; body.n = job.sent + 1; body.wi = state.store.worldItems || []; body.dr = allPeersProto() ? packDrones(state.store.drones) : (state.store.drones || []); }
+					if (isLast) { body.last = 1; body.n = job.sent + 1; body.wi = state.store.worldItems || []; body.dr = allPeersProto() ? packDrones(state.store.drones, true) : (state.store.drones || []); }
 					job.sent++;
 					if (donePhase) { job.phase++; job.cursor = 0; }
 					if (isLast) ST._snapJob = null;
@@ -5642,15 +5642,32 @@
 	// the recon drone is a personal camera steered by its owner's keys: it stays on that machine
 	const DR_LOCAL_ONLY = "reconDrone";
 	const allPeersProto = () => { let ok = ST.peers.size > 0; for (const pp of ST.peers.values()) if (!sameProto(pp)) ok = false; return ok; };
-	function packDrones(list) {
-		const s = [], f = [];
+	// Haulers (up to ~30, ~400 B each) went whole 10x/s too: ~120 KB/s for as long as they exist. Their data
+	// changes on each trip, not each frame, so the whole object goes when its slow fields change (and in a
+	// keyframe every 2 s, for a client that joined meanwhile); otherwise [id, x, y, speed] in h.
+	const DR_FAST = new Set(["currentSpeed", "pauseTimer", "retryHover"]);
+	const drSigOf = (data) => { try { return JSON.stringify(data, (k, v) => (DR_FAST.has(k) ? undefined : v)); } catch (e) { return null; } };
+	function packDrones(list, allFull) {
+		const s = [], f = [], h = [];
+		const now = performance.now();
+		const sigs = ST._drSig || (ST._drSig = new Map());
+		const key = allFull || now - (ST._drKeyT || 0) > 2000;
+		if (key && !allFull) ST._drKeyT = now;
+		const alive = new Set();
 		for (const d of list || []) {
 			if (!d || d.type === DR_LOCAL_ONLY) continue;
-			if (d.type !== "sweeper") { f.push(d); continue; }
 			const dd = d.data || {};
-			s.push(d.id, Math.round(d.x), Math.round(d.y), (dd.inventory && dd.inventory.hasItem ? DR_HAS_ITEM : 0) | (dd.returningToPlayer ? DR_RETURNING : 0));
+			if (d.type === "sweeper") {
+				s.push(d.id, Math.round(d.x), Math.round(d.y), (dd.inventory && dd.inventory.hasItem ? DR_HAS_ITEM : 0) | (dd.returningToPlayer ? DR_RETURNING : 0));
+				continue;
+			}
+			alive.add(d.id);
+			const sig = drSigOf(d.data);
+			if (key || sig === null || sigs.get(d.id) !== sig) { f.push(d); sigs.set(d.id, sig); }
+			else h.push(d.id, Math.round(d.x), Math.round(d.y), Math.round(dd.currentSpeed || 0));
 		}
-		return { s, f };
+		for (const id of sigs.keys()) if (!alive.has(id)) sigs.delete(id);
+		return { s, f, h };
 	}
 	// The game draws a drone only if pixi.sprites.drones[id] exists, and creates that sprite only when the
 	// drone is spawned on THIS machine — so the host's drones were invisible to the client and vice versa.
@@ -5711,6 +5728,15 @@
 				dd.returningToPlayer = !!(s[i + 3] & DR_RETURNING);
 			}
 			for (const o of Array.isArray(dr.f) ? dr.f : []) if (o && o.id != null) upsert(o.id, o.type, o.x, o.y, o.data);
+			// position-only updates for drones whose full object we already have; an unknown one waits for the keyframe
+			const h = Array.isArray(dr.h) ? dr.h : [];
+			for (let i = 0; i + 3 < h.length; i += 4) {
+				const d = m.get(h[i]);
+				if (!d) continue;
+				d._tx = h[i + 1]; d._ty = h[i + 2];
+				if (d.data) d.data.currentSpeed = h[i + 3];
+				seen.add(h[i]);
+			}
 		} else return;
 		const keep = [];
 		for (const [id, d] of m) {
