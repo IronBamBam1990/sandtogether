@@ -1,5 +1,7 @@
 # SandTogether — Co-op Multiplayer mod for Sandustry
 
+[简体中文](README.zh-CN.md)
+
 **Author: Kamil Padula** · Contributors: **Depator**, **Knight-HD**, **Qustux**, **dotNine**, **DwoaC**, **Cr0ss0vr**, **TCentraL**, **UwUDev** · [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3784750764)
 
 > Sandustry **0.6.0 / 0.6.1** support was contributed by **Depator** (PRs #22, #23, #24, #28, #29) and integrated and verified on the real 0.6.1 build by **Knight-HD**.
@@ -10,7 +12,7 @@ Play [Sandustry](https://store.steampowered.com/app/2764460/Sandustry/) together
 
 ## For players
 
-Subscribe on the Workshop (or download this repository: Code → Download ZIP), then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the `dist-package` folder (or the Workshop mod folder) **once**. After a Workshop install the mod updates itself at every game launch from the Workshop folder. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md).
+Subscribe on the Workshop (or download this repository: Code → Download ZIP), then run `install.bat` (Windows), `install.command` (macOS) or `install-linux.sh` (Linux, experimental) from the `dist-package` folder (or the Workshop mod folder) **once**. After a Workshop install the mod updates itself at every game launch from the Workshop folder. Full instructions: [README (EN)](dist-package/README.md) / [INSTRUKCJA (PL)](dist-package/INSTRUKCJA.md) / [简体中文](dist-package/README.zh-CN.md).
 
 After every **game** update Steam restores `app.asar`: run the installer again.
 
@@ -39,7 +41,7 @@ The game is an Electron app; the simulation is non-deterministic (83× `Math.ran
 
 | Path | What |
 |------|------|
-| `src/sandtogether.js` | The mod (renderer side): HUD, world sync, action forwarding/replay, player models, i18n EN/PL |
+| `src/sandtogether.js` | The mod (renderer side): HUD, world sync, action forwarding/replay, player models, i18n EN/PL/zh-CN |
 | `src/st-main.js` | Electron main-process side: Steam P2P + WebSocket transports, invites, relays |
 | `src/patches.json` | Anchor/patched string pairs applied to the game's `bundle.js` (+ per-game-version variants); each entry has a stable `id` |
 | `src/st-patch-engine.js` | The one patch engine every installer and the auto-updater use: first unique literal variant, FH-alias rewrite, wildcard fallback, syntax guard, hook manifest |

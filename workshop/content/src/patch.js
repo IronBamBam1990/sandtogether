@@ -11,6 +11,10 @@ const fs = require('fs');
 const path = require('path');
 const engine = require('./st-patch-engine.js');
 
+// Use the same locale as the calling installer. Keep the patch engine and its manifest language-neutral.
+const zh = /^zh/i.test(process.env.ST_LANG || process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || '');
+const msg = (en, cn) => zh ? cn : en;
+
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const REPORT = opt('--report');
@@ -20,24 +24,25 @@ const REPORT = opt('--report');
 const WILDCARD = args.includes('--wildcard') || process.env.ST_WILDCARD === '1';
 const APP = args.find((a) => !a.startsWith('--'));
 const SRC = __dirname;
-if (!APP) { console.error('Usage: node patch.js <path-to-resources/app> [--report <file.json>] [--wildcard]'); process.exit(1); }
+if (!APP) { console.error(msg('Usage: node patch.js <path-to-resources/app> [--report <file.json>] [--wildcard]',
+      '用法：node patch.js <resources/app 的路径> [--report <file.json>] [--wildcard]')); process.exit(1); }
 
 const read = (p) => fs.readFileSync(p, 'utf8');
 const write = (p, s) => fs.writeFileSync(p, s, 'utf8');
 let changes = 0;
-const done = (msg) => { changes++; console.log('  [+]', msg); };
-const skip = (msg) => console.log('  [=]', msg, '(already applied)');
+const done = (name) => { changes++; console.log('  [+]', name); };
+const skip = (name) => console.log('  [=]', name, msg('(already applied)', '（已应用）'));
 // install.ps1 reads this file to know the patcher really ran (and how it went)
-const report = (o) => { if (REPORT) try { write(REPORT, JSON.stringify(o)); } catch (e) { console.error('report:', e.message); } };
+const report = (o) => { if (REPORT) try { write(REPORT, JSON.stringify(o)); } catch (e) { console.error(msg('report:', '补丁报告：'), e.message); } };
 
-console.log('SandTogether patcher - target:', APP);
+console.log(msg('SandTogether patcher - target:', 'SandTogether 补丁安装目录：'), APP);
 report({ ran: true });
-if (!fs.existsSync(path.join(APP, 'main.js'))) { console.error('ERROR: main.js not found in ' + APP); report({ ran: true, ok: false, error: 'main.js not found' }); process.exit(1); }
+if (!fs.existsSync(path.join(APP, 'main.js'))) { console.error(msg('ERROR: main.js not found in ' + APP, '错误：在 ' + APP + ' 中找不到 main.js。')); report({ ran: true, ok: false, error: msg('main.js not found', '找不到 main.js') }); process.exit(1); }
 
 // 1. Copying mod files
 for (const [from, to] of [['sandtogether.js', 'dist/js/sandtogether.js'], ['st-main.js', 'st-main.js'], ['st-patch-engine.js', 'st-patch-engine.js']]) {
   fs.copyFileSync(path.join(SRC, from), path.join(APP, to));
-  done(to + ' copied');
+  done(msg(to + ' copied', '已复制 ' + to));
 }
 
 // 2. index.html — tag <script> przed bundle.js
@@ -48,9 +53,9 @@ for (const [from, to] of [['sandtogether.js', 'dist/js/sandtogether.js'], ['st-m
   else {
     s = s.replace('<script type="module" src="js/bundle.js"></script>',
       '<script src="js/sandtogether.js"></script>\n    <script type="module" src="js/bundle.js"></script>');
-    if (!s.includes('js/sandtogether.js')) { console.error('ERROR: index.html anchor not found'); process.exit(1); }
+    if (!s.includes('js/sandtogether.js')) { console.error(msg('ERROR: index.html anchor not found', '错误：在 index.html 中找不到脚本插入位置。')); process.exit(1); }
     write(p, s);
-    done('index.html: script tag');
+    done(msg('index.html: script tag', 'index.html：添加脚本标签'));
   }
 }
 
@@ -60,25 +65,34 @@ let bundleRes = null;
   const p = path.join(APP, 'dist/js/bundle.js');
   const defs = JSON.parse(read(path.join(SRC, 'patches.json')));
   const res = engine.patchBundleFile(p, defs, { wildcard: WILDCARD });
-  if (res.fhAlias && res.fhAlias !== 'ie') console.log('  [i] FH module alias in this build: "' + res.fhAlias + '" (re-minified bundle - anchors rewritten from "ie.FH")');
-  if (res.wildcardDropped) console.warn('  [!] auto-adapted hooks broke the bundle syntax - applied without them');
+  if (res.fhAlias && res.fhAlias !== 'ie') console.log(msg('  [i] FH module alias in this build: "' + res.fhAlias + '" (re-minified bundle - anchors rewritten from "ie.FH")', '  [i] 当前版本的 FH 模块别名为“' + res.fhAlias + '”，已相应调整 ie.FH 的匹配规则。'));
+  if (res.wildcardDropped) console.warn(msg('  [!] auto-adapted hooks broke the bundle syntax - applied without them',
+      '  [!] 自动适配的补丁会导致语法错误，已跳过这些补丁并应用其余补丁。'));
+  const hookNames = new Map(defs.bundle.map((pt) => [pt.id, pt.nameZh]));
   for (const r of res.results) {
-    if (r.ambiguous) console.error('ERROR: variant "' + r.name + '" occurrences>1 (' + r.ambiguous + 'x)');
-    if (r.status === 'applied') done('bundle.js: ' + r.name);
-    else if (r.status === 'already') skip('bundle.js ' + r.name);
-    else if (r.status === 'wildcard') { changes++; console.log('  [~] bundle.js: ' + r.name + ' (auto-adapted from variant ' + r.variant + ': ' + Object.entries(r.map).map(([a, b]) => a + '->' + b).join(' ') + ')'); }
-    else if (r.critical) console.error('  [X] CRITICAL hook "' + r.name + '" did not match - this game build is not supported yet');
-    else console.warn('  [!] skipped (feature unavailable on this game build): ' + r.name);
+    const name = (zh && hookNames.get(r.id)) || r.name;
+    if (r.ambiguous) console.error(msg('ERROR: variant "' + name + '" occurrences>1 (' + r.ambiguous + 'x)', '错误：“' + name + '”匹配到 ' + r.ambiguous + ' 处代码，无法确定补丁位置。'));
+    if (r.status === 'applied') done('bundle.js: ' + name);
+    else if (r.status === 'already') skip('bundle.js ' + name);
+    else if (r.status === 'wildcard') { changes++; console.log('  [~] bundle.js: ' + name + msg(' (auto-adapted from variant ' + r.variant + ': ', '（自动适配自方案 ' + r.variant + '：') + Object.entries(r.map).map(([a, b]) => a + '->' + b).join(' ') + msg(')', '）')); }
+    else if (r.critical) console.error(msg('  [X] CRITICAL hook "' + name + '" did not match - this game build is not supported yet', '  [X] 关键补丁“' + name + '”未找到匹配的代码，模组暂不支持此游戏版本。'));
+    else console.warn(msg('  [!] skipped (feature unavailable on this game build): ', '  [!] 已跳过当前游戏版本不支持的功能：') + name);
   }
-  if (res.error) { console.error('ERROR: ' + res.error + ' - bundle.js left unpatched'); report({ ran: true, ok: false, error: res.error }); process.exit(1); }
+  if (res.error) {
+    const error = res.error.replace(/^patched bundle does not parse: /, msg('patched bundle does not parse: ', '应用补丁后无法解析 bundle.js：'));
+    console.error(msg('ERROR: ', '错误：') + error + msg(' - bundle.js left unpatched', '，未修改 bundle.js'));
+    report({ ran: true, ok: false, error });
+    process.exit(1);
+  }
   if (res.featureMiss > 8) {
-    console.error('  WARNING: ' + res.featureMiss + ' hooks did not match this game build - the game is likely NEWER than the mod.');
-    console.error('  Co-op will connect, but many tools will NOT sync. Update the mod (Workshop) and run the installer again.');
+    console.error(msg('  WARNING: ' + res.featureMiss + ' hooks did not match this game build - the game is likely NEWER than the mod.', '  警告：有 ' + res.featureMiss + ' 个补丁未能匹配当前游戏版本。游戏可能已更新，模组尚未适配。'));
+    console.error(msg('  Co-op will connect, but many tools will NOT sync. Update the mod (Workshop) and run the installer again.',
+      '  仍可联机，但多种工具的操作无法同步。请在创意工坊更新模组，再重新运行安装程序。'));
   }
   if (res.criticalFail) {
-    const msg = 'unsupported game build (even after adapting the module alias "' + (res.fhAlias || '?') + '"). Mod supports game: ' + defs.supportedVersions.join(', ') + '. Your game may have updated - watch the Workshop page for a mod update.';
-    console.error('ERROR: ' + msg);
-    report({ ran: true, ok: false, critical: true, error: msg });
+    const reason = msg('unsupported game build (even after adapting the module alias "' + (res.fhAlias || '?') + '"). Mod supports game: ' + defs.supportedVersions.join(', ') + '. Your game may have updated - watch the Workshop page for a mod update.', '即使调整了模块别名（' + (res.fhAlias || '?') + '），关键补丁仍无法匹配当前游戏版本。模组支持的版本：' + defs.supportedVersions.join('、') + '。游戏可能已自动更新，请留意创意工坊的模组更新。');
+    console.error(msg('ERROR: ', '错误：') + reason);
+    report({ ran: true, ok: false, critical: true, error: reason });
     process.exit(1);
   }
   bundleRes = res;
@@ -98,13 +112,13 @@ let bundleRes = null;
     const cur = s.slice(i0, i1 + BRIDGE_END.length);
     const want = fresh.slice(fresh.indexOf(BRIDGE_START));
     if (cur.trim() === want.trim()) skip('preload.js');
-    else { write(p, s.slice(0, i0) + want.trim() + s.slice(i1 + BRIDGE_END.length)); done('preload.js: bridge updated'); }
+    else { write(p, s.slice(0, i0) + want.trim() + s.slice(i1 + BRIDGE_END.length)); done(msg('preload.js: bridge updated', 'preload.js：已更新网络桥接组件')); }
   }
   else if (s.includes('sandtogetherNet')) skip('preload.js');
   else {
     s += '\n' + read(path.join(SRC, 'st-preload-append.js'));
     write(p, s);
-    done('preload.js: sandtogetherNet bridge');
+    done(msg('preload.js: sandtogetherNet bridge', 'preload.js：添加 sandtogetherNet 网络桥接组件'));
   }
 }
 
@@ -124,7 +138,7 @@ let bundleRes = null;
   s = s.replace(/\n\/\/ --- SandTogether init \(appended by patch\.js\) ---[\s\S]*?\/\/ --- \/SandTogether ---\n/, '\n');
   s += block;
   write(p, s);
-  done('main.js: init block');
+  done(msg('main.js: init block', 'main.js：添加初始化代码'));
 }
 
 // 6. main.js — bypass single-instance lock w trybie testowym (--st-*)
@@ -133,16 +147,16 @@ let bundleRes = null;
   let s = read(p);
   const anchor = 'const gotTheLock = app.requestSingleInstanceLock();';
   const patched = "const gotTheLock = process.argv.some((a) => a.startsWith('--st-')) ? true : app.requestSingleInstanceLock();";
-  if (s.includes(patched)) skip('main.js single-instance bypass');
-  else if (s.includes(anchor)) { s = s.replace(anchor, patched); write(p, s); done('main.js: single-instance bypass'); }
-  else { console.error('ERROR: single-instance anchor not found'); process.exit(1); }
+  if (s.includes(patched)) skip(msg('main.js single-instance bypass', 'main.js：允许同时运行多个游戏实例'));
+  else if (s.includes(anchor)) { s = s.replace(anchor, patched); write(p, s); done(msg('main.js: single-instance bypass', 'main.js：已允许同时运行多个游戏实例')); }
+  else { console.error(msg('ERROR: single-instance anchor not found', '错误：找不到限制游戏多开的代码。')); process.exit(1); }
 }
 
 
 // 7. logger.js — separate log file per instance (co-op diagnostics)
 {
   const p = path.join(APP, 'logger.js');
-  if (!fs.existsSync(p)) skip('logger.js (brak pliku w tym buildzie)');
+  if (!fs.existsSync(p)) skip(msg('logger.js (brak pliku w tym buildzie)', 'logger.js（此版本无此文件）'));
   else {
     let s = read(p);
     const anchor = "_logFile = path.join(dir, 'main.log')";
@@ -160,9 +174,10 @@ let bundleRes = null;
       "    } catch (_) {}",
       "    _logFile = path.join(dir, _stName)",
     ].join('\n');
-    if (s.includes('ST_INSTANCE_LOG')) skip('logger.js per-instance');
-    else if (s.includes(anchor)) { s = s.replace(anchor, patched); write(p, s); done('logger.js: per-instance log'); }
-    else console.log('  [!] logger.js: anchor did not match (game build changed) - logs stay shared');
+    if (s.includes('ST_INSTANCE_LOG')) skip(msg('logger.js per-instance', 'logger.js：按游戏实例记录日志'));
+    else if (s.includes(anchor)) { s = s.replace(anchor, patched); write(p, s); done(msg('logger.js: per-instance log', 'logger.js：为每个游戏实例单独记录日志')); }
+    else console.log(msg('  [!] logger.js: anchor did not match (game build changed) - logs stay shared',
+      '  [!] logger.js：游戏版本已变更，未找到匹配的代码。多个游戏实例将继续共用日志。'));
   }
 }
 
@@ -184,13 +199,13 @@ let bundleRes = null;
   const i0 = s.indexOf(START), i1 = s.indexOf(END);
   if (i0 >= 0 && i1 > i0) {
     const cur = s.slice(i0, i1 + END.length);
-    if (cur.trim() === early.trim()) skip('main.js early block');
-    else { write(p, s.slice(0, i0) + early + s.slice(i1 + END.length)); done('main.js: early block updated'); }
+    if (cur.trim() === early.trim()) skip(msg('main.js early block', 'main.js：启动前初始化代码'));
+    else { write(p, s.slice(0, i0) + early + s.slice(i1 + END.length)); done(msg('main.js: early block updated', 'main.js：已更新启动前初始化代码')); }
   } else {
     write(p, early + '\n' + s);
-    done('main.js: early block (per-instance log)');
+    done(msg('main.js: early block (per-instance log)', 'main.js：添加启动前初始化代码，分别记录各实例的日志'));
   }
 }
 
 report({ ran: true, ok: true, featureMiss: bundleRes.featureMiss, manifest: bundleRes.manifest });
-console.log('Done. Changes:', changes);
+console.log(msg('Done. Changes:', '补丁已应用，修改项数：'), changes);
