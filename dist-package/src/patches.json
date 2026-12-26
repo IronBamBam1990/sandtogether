@@ -13,6 +13,7 @@
 		{
 			"id": "frame",
 			"name": "frame hook (state+FH capture)",
+			"nameZh": "逐帧读取游戏状态和 FH",
 			"critical": true,
 			"variants": [
 				{
@@ -34,6 +35,7 @@
 		{
 			"id": "dig",
 			"name": "dig hook (DN)",
+			"nameZh": "挖掘（DN）",
 			"variants": [
 				{
 					"anchor": "},T=(e,t,n,r,o,i,a={},s)=>{const l=Math.floor(r.length/2);",
@@ -62,6 +64,7 @@
 		{
 			"id": "setCell",
 			"name": "setCell hook (Gz)",
+			"nameZh": "设置单元格（Gz）",
 			"variants": [
 				{
 					"anchor": "E=(e,t,n,r,i)=>{m.on.setCellId(e.shared.sim,t,n,r),",
@@ -103,6 +106,7 @@
 		{
 			"id": "place",
 			"name": "building place hook (_place)",
+			"nameZh": "放置建筑（_place）",
 			"variants": [
 				{
 					"anchor": "if((0,_.Im)(e,g)&&T.FH.hooks.runInterceptorsSafe(e,\"building:place\",{structureId:g,x:t.x,y:t.y,data:x}))return null;",
@@ -139,6 +143,7 @@
 		{
 			"id": "drone",
 			"name": "drone deploy hook (_drone)",
+			"nameZh": "部署无人机（_drone）",
 			"critical": false,
 			"variants": [
 				{
@@ -163,6 +168,7 @@
 		{
 			"id": "proj",
 			"name": "projectile fire hook (_proj)",
+			"nameZh": "发射弹药（_proj）",
 			"critical": false,
 			"variants": [
 				{
@@ -179,6 +185,7 @@
 		{
 			"id": "grab",
 			"name": "grabber host-side hook (_grab)",
+			"nameZh": "房主端抓取器（_grab）",
 			"critical": false,
 			"variants": [
 				{
@@ -212,6 +219,7 @@
 		{
 			"id": "vac",
 			"name": "vacuum hook (j)",
+			"nameZh": "吸尘器吸取（j）",
 			"variants": [
 				{
 					"anchor": "D=(e,t,n,r,o=(0,U.iV)())=>{var i;const s=S(e);I(t,s);const d=t.data.tanks,",
@@ -248,6 +256,7 @@
 		{
 			"id": "playerDig",
 			"name": "player-dig flag (I)",
+			"nameZh": "玩家挖掘标记（I）",
 			"variants": [
 				{
 					"anchor": "W=(e,t,n,r,i)=>{const a=(0,w.uN)(e,e.store.upgrades.shovel.size.level>0?\"shovelLarge\":\"shovel\",o.Np.Shovel,\"tool\",n,r);return(0,d.DN)(e,n,r,a.pattern,i,a.power,a.options,a.terrainRules),a}",
@@ -280,6 +289,7 @@
 		{
 			"id": "projCtx",
 			"name": "projectile-update flag (m)",
+			"nameZh": "弹药更新标记（m）",
 			"variants": [
 				{
 					"anchor": "U=(e,t)=>e.store.projectiles.forEach(n=>(0,i.Hm)(e,n,t)),",
@@ -312,6 +322,7 @@
 		{
 			"id": "spray",
 			"name": "spray flag (_)",
+			"nameZh": "喷洒标记（_）",
 			"variants": [
 				{
 					"anchor": "X=(e,t)=>{let n=s.A.getGunArmAxis(e.store.player),o=s.A.getAngle(n,e.session.input.mouse.worldPosition),i=s.A.getPointFromAngleAndDistance(n,o,6*r.A.cellSize);",
@@ -344,6 +355,7 @@
 		{
 			"id": "fire",
 			"name": "flamethrower fire hook (A)",
+			"nameZh": "火焰喷射器点火（A）",
 			"critical": false,
 			"variants": [
 				{
@@ -373,6 +385,7 @@
 		{
 			"id": "cryo",
 			"name": "cryoblaster freeze hook",
+			"nameZh": "冷冻枪冻结",
 			"critical": false,
 			"variants": [
 				{
@@ -398,6 +411,7 @@
 		{
 			"id": "demol",
 			"name": "demolisher area hook (_demol)",
+			"nameZh": "区域拆除（_demol）",
 			"critical": false,
 			"variants": [
 				{
@@ -436,6 +450,7 @@
 		{
 			"id": "shakeRes",
 			"name": "grabber shake residue hook (_shakeRes)",
+			"nameZh": "抓取器抖落残留物（_shakeRes）",
 			"critical": false,
 			"variants": [
 				{
@@ -465,6 +480,7 @@
 		{
 			"id": "volc",
 			"name": "volcanizer lava hook (_volc)",
+			"nameZh": "熔岩喷射（_volc）",
 			"critical": false,
 			"variants": [
 				{
@@ -499,6 +515,7 @@
 		{
 			"id": "caulk",
 			"name": "caulkBlaster spray hook (_caulk)",
+			"nameZh": "填缝枪喷涂（_caulk）",
 			"critical": false,
 			"variants": [
 				{
@@ -537,6 +554,7 @@
 		{
 			"id": "caulkRm",
 			"name": "caulkBlaster remove hook (_caulkRm)",
+			"nameZh": "填缝枪清除填料（_caulkRm）",
 			"critical": false,
 			"variants": [
 				{
@@ -571,6 +589,7 @@
 		{
 			"id": "demolExports",
 			"name": "demolish module exports (pipeZn/areaL)",
+			"nameZh": "导出拆除接口（pipeZn/areaL）",
 			"critical": false,
 			"variants": [
 				{
@@ -605,6 +624,7 @@
 		{
 			"id": "techMod",
 			"name": "tech module export (_techMod)",
+			"nameZh": "导出科技模块（_techMod）",
 			"critical": false,
 			"variants": [
 				{
@@ -635,6 +655,7 @@
 		{
 			"id": "achievements",
 			"name": "achievements with mods",
+			"nameZh": "启用模组时保留成就",
 			"variants": [
 				{
 					"anchor": "||(null===(n=e.store.integrity)||void 0===n?void 0:n.modsUsed)||N.A.debug.active",
@@ -654,6 +675,7 @@
 		{
 			"id": "dropLu",
 			"name": "mutation-queue drop (Lu)",
+			"nameZh": "丢弃队列中的变更（Lu）",
 			"variants": [
 				{
 					"anchor": "function m(e,t,n,r){o.push({x:t,y:n,apply:r}),s.add(p(t,n))}function h(e){i.push(e)}",
@@ -686,6 +708,7 @@
 		{
 			"id": "vacRel",
 			"name": "vacuum release hook (_vacRel)",
+			"nameZh": "吸尘器释放物料（_vacRel）",
 			"critical": false,
 			"variants": [
 				{
@@ -715,6 +738,7 @@
 		{
 			"id": "capTarget",
 			"name": "corraller capture target (__capX)",
+			"nameZh": "捕捉器的目标（__capX）",
 			"critical": false,
 			"variants": [
 				{
@@ -753,6 +777,7 @@
 		{
 			"id": "entInit",
 			"name": "entities single-init export (_entInit)",
+			"nameZh": "导出单个实体的初始化接口（_entInit）",
 			"critical": false,
 			"variants": [
 				{
@@ -787,6 +812,7 @@
 		{
 			"id": "entNoSpawn",
 			"name": "entities spawn gate (_entNoSpawn)",
+			"nameZh": "控制实体生成（_entNoSpawn）",
 			"critical": false,
 			"variants": [
 				{
@@ -821,6 +847,7 @@
 		{
 			"id": "undo",
 			"name": "undo module export (_undoState)",
+			"nameZh": "导出撤销模块（_undoState）",
 			"variants": [
 				{
 					"anchor": "Zf={id:\"undo\",onInit:e=>{",
@@ -845,6 +872,7 @@
 		{
 			"id": "bpBulk",
 			"name": "build preview export (_bpPos/_drawStruct)",
+			"nameZh": "导出批量建造预览（_bpPos/_drawStruct）",
 			"variants": [
 				{
 					"anchor": "const J=_.positions,Z=e.session.rendering.overlayContext;",
@@ -860,6 +888,7 @@
 		{
 			"id": "bpSingle",
 			"name": "build preview export - single place (_bpPos/_drawStruct)",
+			"nameZh": "导出单次建造预览（_bpPos/_drawStruct）",
 			"variants": [
 				{
 					"anchor": "if(J.globalAlpha=.6,\"singleDirectional\"===Z.type)X(e,j,G.x,G.y,Y);",
@@ -879,6 +908,7 @@
 		{
 			"id": "bpArrow",
 			"name": "build direction arrow export (_bpArw)",
+			"nameZh": "导出建造方向箭头（_bpArw）",
 			"variants": [
 				{
 					"anchor": "ReverseBuildDirection)&&(n=n>0?n-180:n+180);const i=r.A.cellSize*r.A.snapGridCellSize,a=null!==(v=null==re?void 0:re.sizeRatio)",
@@ -898,6 +928,7 @@
 		{
 			"id": "bpSelect",
 			"name": "select/copy preview export (_bpPos)",
+			"nameZh": "导出选取和复制预览（_bpPos）",
 			"variants": [
 				{
 					"anchor": "selectedStructures.forEach(t=>{var n,o,d;let u;u=e.session.action.customData.mode===i.cl.Selected&&e.session.action.customData.start?{x:e.session.action.customData.start.x+t.x,y:e.session.action.customData.start.y+t.y}:{x:s.x+t.x-Math.floor(e.session.action.customData.mouseOffset.x/r.A.snapGridCellSize)*r.A.snapGridCellSize,y:s.y+t.y-Math.floor(e.session.action.customData.mouseOffset.y/r.A.snapGridCellSize)*r.A.snapGridCellSize},u.x=Math.floor(u.x/r.A.snapGridCellSize)*r.A.snapGridCellSize,u.y=Math.floor(u.y/r.A.snapGridCellSize)*r.A.snapGridCellSize;",
@@ -917,6 +948,7 @@
 		{
 			"id": "bpMarquee",
 			"name": "selection marquee export (_bpSelRect)",
+			"nameZh": "导出选区边框（_bpSelRect）",
 			"variants": [
 				{
 					"anchor": "const l=ie(e,o*r.A.cellSize,i*r.A.cellSize),c=l.x,d=l.y,u=ie(e,a*r.A.cellSize,s*r.A.cellSize),f=e.session.rendering.overlayContext;f.save(),f.lineWidth=2,f.strokeStyle=\"rgb(0, 204, 255)\"",
@@ -936,6 +968,7 @@
 		{
 			"id": "movePreviewQ",
 			"name": "move preview queue export (_movePreviewQ)",
+			"nameZh": "导出移动预览队列（_movePreviewQ）",
 			"critical": false,
 			"variants": [
 				{
@@ -952,6 +985,7 @@
 		{
 			"id": "flameLight",
 			"name": "flame burn light export (_flame)",
+			"nameZh": "导出火焰光照（_flame）",
 			"critical": false,
 			"variants": [
 				{
@@ -973,6 +1007,7 @@
 		{
 			"id": "projSprite",
 			"name": "projectile sprite api export (_sprAdd)",
+			"nameZh": "导出弹药图像接口（_sprAdd）",
 			"critical": false,
 			"variants": [
 				{
@@ -989,6 +1024,7 @@
 		{
 			"id": "simLight",
 			"name": "simulation light export (_addLight)",
+			"nameZh": "导出模拟光照（_addLight）",
 			"critical": false,
 			"variants": [
 				{
@@ -1010,6 +1046,7 @@
 		{
 			"id": "pipeApi",
 			"name": "pipe api export (_pipeApi)",
+			"nameZh": "导出管道接口（_pipeApi）",
 			"critical": false,
 			"variants": [
 				{
@@ -1031,6 +1068,7 @@
 		{
 			"id": "pipeRun",
 			"name": "pipe drag run export (_pipeRun)",
+			"nameZh": "导出拖动铺设管道的接口（_pipeRun）",
 			"critical": false,
 			"variants": [
 				{
@@ -1047,6 +1085,7 @@
 		{
 			"id": "delSel",
 			"name": "selection delete hook (_delSel)",
+			"nameZh": "拆除选中内容（_delSel）",
 			"critical": false,
 			"variants": [
 				{
@@ -1068,6 +1107,7 @@
 		{
 			"id": "wiApi",
 			"name": "world item sprite api (_wiApi)",
+			"nameZh": "世界物品图像接口（_wiApi）",
 			"critical": false,
 			"variants": [
 				{

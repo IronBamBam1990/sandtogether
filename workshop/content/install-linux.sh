@@ -12,6 +12,13 @@ if [ -z "${ST_DIR:-}" ]; then ST_DIR="$(cd "$(dirname "$0")" && pwd)"; export ST
 set -euo pipefail
 DIR="${ST_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 
+case "${ST_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+  [zZ][hH]*) export ST_LANG=zh ;;
+esac
+msg() {
+  if [ "${ST_LANG:-}" = zh ]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi
+}
+
 find_game() {
   # classic install, XDG, Flatpak Steam, old symlink — plus extra libraries
   local roots=(
@@ -50,25 +57,31 @@ find_bin() {
 
 GAME="${1:-$(find_game)}"
 if [ -z "${GAME:-}" ] || [ ! -d "$GAME/resources" ]; then
-  echo "ERROR: Sandustry not found. Run with the game folder as argument:"
+  msg "ERROR: Sandustry not found. Run with the game folder as argument:" \
+      "错误：找不到 Sandustry。请按以下格式指定游戏目录后重试。"
   echo "  bash $0 /path/to/steamapps/common/Sandustry"
   exit 1
 fi
 
 BIN="$(find_bin "$GAME")"
-echo "=== SandTogether installer (Linux) ==="
-echo "Game: $GAME"
+msg "=== SandTogether installer (Linux) ===" "=== SandTogether 安装程序（Linux）==="
+msg "Game: $GAME" "游戏路径：$GAME"
 if [ -n "${BIN:-}" ]; then
-  echo "Runtime: $BIN (the game's own Electron)"
+  msg "Runtime: $BIN (the game's own Electron)" "运行环境：$BIN（游戏自带的 Electron）"
   ELECTRON_RUN_AS_NODE=1 "$BIN" "$DIR/install.js" "$GAME"
 elif command -v node >/dev/null 2>&1; then
   # No Linux game binary (e.g. playing the Windows build through Proton) —
   # fall back to system Node. The patched game still runs fine under Proton.
-  echo "Runtime: system node ($(command -v node)) — no native game binary found (Proton?)"
+  node_path="$(command -v node)"
+  msg "Runtime: system node ($node_path) — no native game binary found (Proton?)" \
+      "未找到 Linux 版游戏程序（可能使用了 Proton），将使用系统的 Node.js（$node_path）。"
   node "$DIR/install.js" "$GAME"
 else
-  echo "ERROR: no game executable found in $GAME and no 'node' on this system."
-  echo "Install Node.js (e.g. 'sudo apt install nodejs') and re-run, or send"
-  echo "a screenshot of 'ls -l' of that folder to the mod author for help."
+  msg "ERROR: no game executable found in $GAME and no 'node' on this system." \
+      "错误：在 $GAME 中找不到游戏程序，系统中也找不到 node 命令。"
+  msg "Install Node.js (e.g. 'sudo apt install nodejs') and re-run, or send" \
+      "请先安装 Node.js（例如运行 sudo apt install nodejs），再重新运行安装程序。"
+  msg "a screenshot of 'ls -l' of that folder to the mod author for help." \
+      "也可以在游戏目录下运行 ls -l，将结果截图发给模组作者寻求帮助。"
   exit 1
 fi

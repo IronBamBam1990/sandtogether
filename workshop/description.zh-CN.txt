@@ -1,0 +1,66 @@
+[h1]SandTogether｜Sandustry 多人合作模组[/h1]
+[b]作者：Kamil Padula[/b]　[b]贡献者：Depator、Knight-HD、dotNine、DwoaC、Cr0ss0vr、TCentraL、AlyxiaFox、NanYu_sad.、darkalien、Ylvakiller、Qustux、UwUDev[/b]
+
+和好友一起玩 Sandustry！你挖开的沙坑、引来的水流、搭建的工厂，队友都能实时看到。支持互联网和局域网联机，最多 4 人同玩。
+
+[h2]🎮 支持的游戏版本[/h2]
+[b]v0.9.291+[/b] 适用于游戏 [b]0.6.1[/b]，也支持 0.6.0 和 0.5.7。所有玩家的游戏版本和模组版本都要一致。
+
+[h2]⚠ 订阅后必读：首次安装[/h2]
+仅订阅还不能启用模组。请先手动运行[b]一次[/b]安装程序。
+[olist]
+[*] 等待 Steam 下载完模组。
+[*] 在 Steam 库中右键单击 Sandustry，选择“管理”→“浏览本地文件”。回到游戏所在的 Steam 库根目录，打开 steamapps\workshop\content\2764460\3784750764\。
+[*] [b]Windows[/b]：右键单击 [b]install.bat[/b]，选择“运行”。  [b]macOS[/b]：双击 [b]install.command[/b]，安装后用 SandTogether-Launch.command 或 Steam 启动游戏。  [b]Linux[/b]：在[i]模组文件夹内[/i]右键选择“在终端中打开”，运行 [b]bash install-linux.sh[/b]。在其他目录运行会提示找不到文件。使用 Flatpak 版 Steam 或其他库时，可指定游戏路径：[b]bash install-linux.sh /path/to/steamapps/common/Sandustry[/b]。
+[*] 启动游戏。主菜单会出现[b]多人游戏[/b]按钮，右上角会显示 SandTogether 面板。
+[/olist]
+以后每次启动游戏，模组都会自动更新。[b]游戏本体更新后[/b]，请重新运行安装程序。首次载入旧存档时，游戏会提示更新世界，点击“确定”即可。
+
+[b]完整指南[/b]：运行 [b]install.bat[/b] 安装模组、进入[b]多人游戏[/b]等操作详见 README.zh-CN.md。波兰语指南见 INSTRUKCJA.md。
+
+[h2]如何联机[/h2]
+在主菜单点击[b]多人游戏[/b]，选择联机方式。
+[list]
+[*] [b]创建直连房间[/b]（推荐）：不经过 Steam 中继，速度最快。模组会通过 UPnP 自动在路由器上开放端口。连接地址[b]默认隐藏[/b]，需要时可显示。直播时可直接复制，地址不会出现在画面上。好友点击[b]通过地址加入[/b]，粘贴完整地址，别漏掉结尾的“/连接码”。局域网和 VPN 也用这个入口。
+[*] [b]创建 Steam 房间[/b] → [b]邀请好友[/b]：无需设置，直接从 Steam 好友列表发出邀请。
+[*] [b]创建局域网房间[/b] / [b]通过地址加入[/b]：适合同一局域网，或通过 Tailscale 等 VPN 组网的玩家。多数路由器不支持从内网访问自己的公网地址，同一网络下请用 192.168.x.x 这类局域网地址。
+[*] [b]通过房间号加入[/b]：先复制好友发来的房间号，再点击此按钮从剪贴板读取。
+[/list]
+房主点击[b]继续上次游戏[/b]或“选择存档”，世界就会自动发送给加入房间的玩家。记得在房间里设置昵称，方便好友认出你。
+
+[h2]联机功能[/h2]
+[list]
+[*] 世界由房主统一模拟，沙粒、流体、挖掘和区域解锁实时同步。只传输有变化的行，跳过迷雾覆盖的区域，并根据网速调整传输速率。
+[*] 支持互联网直连（UPnP 自动开放端口）、Steam 邀请和局域网联机，掉线后都会自动重连。
+[*] 人人都能使用全部工具：铲子、喷雾器、枪械、火箭弹、吸尘器、抓取器、火焰喷射器、冷冻枪、拆除工具和磁铁。
+[*] 支持游戏 0.6 的新内容：气体管道、虚空汁液弹药、成对连接的传送装置和传送门、区域闸门、科技锁。
+[*] 一起建工厂。所有玩家都能建造、拆除、移动建筑，复制粘贴蓝图，铺设管道，连接信号线和按钮。
+[*] 全队共享研究和升级资源、科技树、剧情、任务目标、小动物收集和工厂生产进度。旧版造成的研究进度异常会自动修复。
+[*] 能看到队友的角色、手持工具、建造预览和抓取器准星。队友在屏幕外时有箭头指路，还能随时在队内聊天。
+[*] 重回世界时，你会回到上次离开的位置。工具、研究、升级和已解锁的建筑都保存在房主的世界里，所有玩家共享进度。
+[*] 照常解锁 Steam 成就。
+[*] 根据系统语言自动切换英语、波兰语或简体中文（简体中文翻译：NanYu_sad.）。
+[*] 支持 Windows、macOS 和 Linux。
+[/list]
+
+[h2]右上角的 SandTogether 面板[/h2]
+[list]
+[*] 查看联机状态（离线、房主或已连接）、玩家列表、延迟和各自的模组版本。
+[*] 在这里和队友聊天、查看同步数据。世界画面跟不上房主时，点击[b]重新同步[/b]。要退出联机，点击[b]断开连接[/b]。
+[*] 点击面板标题栏或按 Ctrl+Shift+H，可将面板缩成一个小圆点，方便直播或截图。
+[/list]
+
+[h2]遇到问题？[/h2]
+玩家的游戏或模组版本不一致时，面板会显示红色提示。遇到异常，请简述问题并附上日志文件。有日志的问题通常当天就能修复。Windows：%APPDATA%\Sandustry\logs\main.log，macOS：~/Library/Logs/Sandustry/main.log，Linux：~/.config/Sandustry/logs/main.log。
+
+[b]设置了端口转发还是连不上？[/b] 请确认转发的是 [b]TCP 27777[/b]，协议要选 TCP，别选 UDP。房主使用 Windows 时，还要在防火墙中允许 [b]Sandustry.exe[/b] 通过公用网络。
+
+[h2]💛 感谢社区的共同努力[/h2]
+代码贡献者：[b]Depator[/b]（适配游戏 0.6.0 和 0.6.1，包括全部代码钩子、气体管道、0.6 新内容、管道粘贴后自动连接、物品和剧情同步），[b]dotNine[/b]（角色模型、自动传输世界、碰撞同步），[b]Knight-HD[/b]（建筑放置、重做抓取器、队友建造预览、0.6.1 社区版），[b]DwoaC[/b]（移植到 macOS，制作安装程序和启动器，修复 Steam 回调），[b]Cr0ss0vr[/b]（精确同步客户端拆除范围、清理残留地基，报告客户端进度不同步的问题并提交首个补丁，帮助我们在 0.9.132 找到原因），[b]TCentraL[/b]（细心测试并编写代码，成片清理残留的相邻红格），[b]AlyxiaFox[/b]（世界同步拥塞控制），[b]NanYu_sad.[/b]（完整简体中文翻译），[b]darkalien[/b]（定位客户端过滤器异常并提交修复方案），[b]Ylvakiller[/b]（其《异星工厂》工程文章为 0.9.153-155 的十倍性能优化指明方向），[b]Qustux[/b]（支持游戏 0.5.6，修复加入时卡死和同步节奏问题，支持独立撤销和完整操作预览），[b]UwUDev[/b]（修复 Linux 安装程序）。
+
+几乎每次更新都有大家详细反馈的功劳。感谢 [b]TCentraL[/b]、[b]Warlow[/b]、[b]derErste67[/b]、[b]Akriz[/b]、[b]tony.s.jennette[/b]、[b]ZeroHazard[/b]、[b]Tobi1Kenobi[/b]、[b]Drewby[/b]、[b]Spiddy[/b]、[b]J.Slayer[/b]、[b]Psychospark[/b]（第一位 Linux 玩家）、[b]MFeltmann[/b]、[b]Dr. Ethulwulf Sauce[/b]、[b]NanYu_sad.[/b]、[b]ЗаКеЛьМан[/b]、[b]星灵[/b]、[b]Lofar666[/b]、[b]Bobulator333[/b]、[b]thatsmaik[/b]、[b]uolkx[/b]、[b]MIXUIL[/b]、[b]Justin[/b]、[b]Hooye!![/b]、[b]Sprut[/b]、[b]Maelle[/b]、[b]Moonbugy[/b]、[b]Knif Boiiiiiii[/b]、[b]Sessional[/b]、[b]friberg[/b]、[b]Shadow City Empire[/b]、[b]Clavius[/b]、[b]Golden Pan please[/b]、[b]hunters01[/b]、[b]Lecker Bierchen[/b]、[b]Lurkily[/b]，也感谢每一位反馈问题、参与测试和游玩的朋友。
+
+[h2]开源与贡献[/h2]
+完整源码：[url=https://github.com/IronBamBam1990/sandtogether]github.com/IronBamBam1990/sandtogether[/url]。项目采用 MIT 许可证。欢迎提交 PR 修复问题或添加功能，架构和开发流程见 README。
+
+[i]欢迎反馈！[/i]

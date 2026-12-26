@@ -19,9 +19,13 @@ const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
 
-function fail(msg) {
-  console.error('\nERROR: ' + msg);
-  console.error('Send a screenshot of this window to the mod author for help.');
+// The launchers pass ST_LANG to both this installer and patch.js. Also support direct Node invocations.
+const zh = /^zh/i.test(process.env.ST_LANG || process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || '');
+const msg = (en, cn) => zh ? cn : en;
+
+function fail(reason) {
+  console.error(msg('\nERROR: ', '\n错误：') + reason);
+  console.error(msg('Send a screenshot of this window to the mod author for help.', '如需帮助，请将此窗口的截图发给模组作者。'));
   process.exit(1);
 }
 
@@ -40,7 +44,7 @@ function findGame() {
   const arg = process.argv[2];
   if (arg) {
     if (gameValid(arg)) return arg;
-    fail('No Sandustry at ' + arg);
+    fail(msg('No Sandustry at ' + arg, '在 ' + arg + ' 中找不到 Sandustry。'));
   }
   const roots = IS_MAC
     ? [path.join(os.homedir(), 'Library/Application Support/Steam')]
@@ -61,14 +65,14 @@ function findGame() {
     }
   }
   for (const c of candidates) if (gameValid(c)) return c;
-  fail('Sandustry not found. Checked:\n  ' + candidates.join('\n  ') +
-       '\nPass the path explicitly: install.js ' +
+  fail(msg('Sandustry not found. Checked:\n  ', '在以下位置均未找到 Sandustry：\n  ') + candidates.join('\n  ') +
+       msg('\nPass the path explicitly: install.js ', '\n请手动指定游戏路径：install.js ') +
        (IS_MAC ? '/path/to/Sandustry.app' : '/path/to/steamapps/common/Sandustry'));
 }
 
 const gameApp = findGame();
 const res = IS_MAC ? path.join(gameApp, 'Contents/Resources') : path.join(gameApp, 'resources');
-console.log('Game: ' + gameApp);
+console.log(msg('Game: ', '游戏路径：') + gameApp);
 
 // --- 2. Close the game -------------------------------------------------------
 if (IS_MAC) {
@@ -96,7 +100,7 @@ if (IS_MAC) {
 // asar layout: u32@4 = header pickle size; u32@12 = JSON length; JSON at 16;
 // file offsets are relative to 8 + headerSize. Same math as install.ps1.
 function extractAsar(asarPath, outDir, unpackedDir) {
-  console.log('Unpacking game code (1-2 minutes)...');
+  console.log(msg('Unpacking game code (1-2 minutes)...', '正在解压游戏文件，预计需要 1～2 分钟……'));
   const buf = fs.readFileSync(asarPath);
   const headerSize = buf.readUInt32LE(4);
   const jsonLen = buf.readUInt32LE(12);
@@ -124,10 +128,10 @@ function extractAsar(asarPath, outDir, unpackedDir) {
         fs.writeFileSync(dest, buf.subarray(off, off + child.size));
         if (child.executable) fs.chmodSync(dest, 0o755);
       }
-      if (++extracted % 200 === 0) console.log('  ... ' + extracted + ' files');
+      if (++extracted % 200 === 0) console.log(msg('  ... ' + extracted + ' files', '  已解压 ' + extracted + ' 个文件……'));
     }
   })(index, '');
-  console.log('Unpacked ' + extracted + ' files.');
+  console.log(msg('Unpacked ' + extracted + ' files.', '解压完成，共 ' + extracted + ' 个文件。'));
 }
 
 // app.asar PRESENT = fresh install OR Steam restored/updated it. Re-extract
@@ -137,7 +141,8 @@ const asar = path.join(res, 'app.asar');
 const appDir = path.join(res, 'app');
 if (fs.existsSync(asar)) {
   if (fs.existsSync(appDir)) {
-    console.log('Steam replaced app.asar - re-extracting fresh to match current build...');
+    console.log(msg('Steam replaced app.asar - re-extracting fresh to match current build...',
+                    'Steam 已替换 app.asar，正在重新解压当前版本的游戏文件……'));
     fs.rmSync(appDir, { recursive: true, force: true });
   }
   extractAsar(asar, appDir, path.join(res, 'app.asar.unpacked'));
@@ -147,7 +152,8 @@ if (fs.existsSync(asar)) {
   if (fs.existsSync(asar + '.bak')) {
     extractAsar(asar + '.bak', appDir, path.join(res, 'app.asar.unpacked'));
   } else {
-    fail('app.asar not found in ' + res + ' (Steam: verify integrity of game files first)');
+    fail(msg('app.asar not found in ' + res + ' (Steam: verify integrity of game files first)',
+             '在 ' + res + ' 中找不到 app.asar。请先在 Steam 中验证游戏文件的完整性。'));
   }
 }
 
@@ -163,19 +169,21 @@ if (fs.existsSync(asar)) {
   if (fs.existsSync(bjs)) {
     if (fs.existsSync(borig)) {
       fs.copyFileSync(borig, bjs);
-      console.log('[i] bundle.js restored from the pristine copy');
+      console.log(msg('[i] bundle.js restored from the pristine copy', '[i] 已从原始备份还原 bundle.js。'));
     } else if (fs.readFileSync(bjs, 'utf8').includes('window.SandTogether')) {
       // the state from before this change: bundle already patched, no pristine copy yet
       if (fs.existsSync(asar + '.bak')) {
-        console.log('[i] bundle.js was already patched and there is no pristine copy - unpacking a clean one from app.asar.bak...');
+        console.log(msg('[i] bundle.js was already patched and there is no pristine copy - unpacking a clean one from app.asar.bak...',
+                        '[i] bundle.js 已打过补丁，但找不到原始备份。正在从 app.asar.bak 中提取原文件……'));
         extractAsar(asar + '.bak', appDir, path.join(res, 'app.asar.unpacked'));
         fs.copyFileSync(bjs, borig);
       } else {
-        console.log('[!] bundle.js is patched, no pristine copy and no app.asar.bak - verify the game files and run it again');
+        console.log(msg('[!] bundle.js is patched, no pristine copy and no app.asar.bak - verify the game files and run it again',
+                        '[!] bundle.js 已打过补丁，但找不到原始备份和 app.asar.bak。请在 Steam 中验证游戏文件的完整性后重新安装模组。'));
       }
     } else {
       fs.copyFileSync(bjs, borig);
-      console.log('[i] pristine bundle.js copy saved');
+      console.log(msg('[i] pristine bundle.js copy saved', '[i] 已备份原始的 bundle.js 文件。'));
     }
   }
 }
@@ -186,12 +194,14 @@ const SRC = path.join(__dirname, 'src');
 // Printed outside the game-version block so an unreadable package.json does not hide it.
 try {
   const mv = /const VER = "([^"]+)"/.exec(fs.readFileSync(path.join(SRC, 'sandtogether.js'), 'utf8').slice(0, 4000));
-  if (mv) console.log('Mod version: ' + mv[1] + '   (installing from ' + __dirname + ')');
+  if (mv) console.log(msg('Mod version: ' + mv[1] + '   (installing from ' + __dirname + ')',
+                          '模组版本：' + mv[1] + '（安装来源：' + __dirname + '）'));
 } catch (e) {}
 try {
   const gv = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')).version;
   const sup = JSON.parse(fs.readFileSync(path.join(SRC, 'patches.json'), 'utf8')).supportedVersions;
-  console.log('Game build: ' + gv + ' (mod supports: ' + sup.join(', ') + ')');
+  console.log(msg('Game build: ' + gv + ' (mod supports: ' + sup.join(', ') + ')',
+                  '游戏版本：' + gv + '（模组支持的版本：' + sup.join('、') + '）'));
 } catch (e) {}
 
 // --- 5. Patch (reuses the cross-platform patcher) -----------------------------
@@ -201,25 +211,34 @@ const r = spawnSync(process.execPath, [path.join(SRC, 'patch.js'), appDir], {
 });
 if (r.status !== 0) {
   console.error('');
-  console.error('If the message above says the game build is not supported, try this:');
-  console.error('  1. Make sure the mod is up to date: launch the game once through Steam so it');
-  console.error('     downloads the newest Workshop version, then run this installer again.');
-  console.error('  2. Still failing? Clean reinstall: Steam -> Sandustry -> Properties ->');
-  console.error('     Installed Files -> Verify integrity, then DELETE the folder');
-  console.error('     ' + appDir + ' and run this installer again.');
-  fail('patch.js failed (see messages above)');
+  console.error(msg('If the message above says the game build is not supported, try this:',
+                    '如果上方提示不支持当前游戏版本，请按以下步骤操作。'));
+  console.error(msg('  1. Make sure the mod is up to date: launch the game once through Steam so it\n' +
+                    '     downloads the newest Workshop version, then run this installer again.',
+                    '  1. 通过 Steam 启动一次游戏，等创意工坊下载最新版模组后，重新运行安装程序。'));
+  console.error(msg('  2. Still failing? Clean reinstall: Steam -> Sandustry -> Properties ->\n' +
+                    '     Installed Files -> Verify integrity, then DELETE the folder\n' +
+                    '     ' + appDir + ' and run this installer again.',
+                    '  2. 如果仍然失败，请在 Steam 库中右键单击 Sandustry，选择“属性”→“已安装文件”→“验证游戏文件的完整性”。\n' +
+                    '     验证完成后，删除以下文件夹，再重新运行安装程序：\n     ' + appDir));
+  fail(msg('patch.js failed (see messages above)', '运行 patch.js 失败，详情见上方提示。'));
 }
 
-console.log('\n=== DONE! SandTogether installed. ===');
+console.log(msg('\n=== DONE! SandTogether installed. ===', '\n=== SandTogether 安装完成！==='));
 if (IS_MAC) {
-  console.log('Launch via SandTogether-Launch.command (or Steam; if Steam restores');
-  console.log('app.asar the game runs unmodded - the launcher guards against that).');
-  console.log('Uninstall: Steam -> Sandustry -> Properties -> Installed Files ->');
-  console.log('Verify integrity, then delete Contents/Resources/app.');
+  console.log(msg('Launch via SandTogether-Launch.command (or Steam; if Steam restores\n' +
+                  'app.asar the game runs unmodded - the launcher guards against that).',
+                  '建议用 SandTogether-Launch.command 启动游戏。它会在 Steam 还原 app.asar 后自动重装模组。\n' +
+                  '也可以从 Steam 直接启动，但如果 app.asar 已还原，模组就不会生效。'));
 } else {
-  console.log('Launch Sandustry from Steam as usual - the SandTogether panel');
-  console.log('appears in the top-right corner. After a GAME update Steam restores');
-  console.log('app.asar and the game runs unmodded - just re-run install-linux.sh.');
-  console.log('Uninstall: Steam -> Sandustry -> Properties -> Installed Files ->');
-  console.log('Verify integrity, then delete resources/app.');
+  console.log(msg('Launch Sandustry from Steam as usual - the SandTogether panel\n' +
+                  'appears in the top-right corner. After a GAME update Steam restores\n' +
+                  'app.asar and the game runs unmodded - just re-run install-linux.sh.',
+                  '从 Steam 启动 Sandustry 后，右上角会显示 SandTogether 面板。\n' +
+                  '游戏更新后，Steam 会还原 app.asar，导致模组失效。重新运行 install-linux.sh 即可。'));
 }
+const uninstallDir = IS_MAC ? 'Contents/Resources/app' : 'resources/app';
+console.log(msg('Uninstall: Steam -> Sandustry -> Properties -> Installed Files ->\n' +
+                'Verify integrity, then delete ' + uninstallDir + '.',
+                '卸载模组：在 Steam 库中右键单击 Sandustry，选择“属性”→“已安装文件”→“验证游戏文件的完整性”。\n' +
+                '验证完成后，删除 ' + uninstallDir + ' 文件夹。'));

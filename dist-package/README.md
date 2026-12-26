@@ -5,7 +5,7 @@
 SandTogether adds full co-op multiplayer to Sandustry — one shared live world over
 Steam friend invites (or LAN), up to 4 players. Steam achievements keep working.
 
-Polska instrukcja: zobacz `INSTRUKCJA.md`.
+Polska instrukcja: zobacz `INSTRUKCJA.md`. · [简体中文安装与联机指南](README.zh-CN.md)
 
 ## Installation — ONCE, ever
 

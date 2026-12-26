@@ -29,12 +29,13 @@
 	const CHUNK = 40;
 
 	// ------------------------------------------------------------------
-	// i18n — English by default, Polish auto-detected
+	// i18n — detect Polish and Simplified Chinese, fall back to English
 	// ------------------------------------------------------------------
 	const LANG = (() => {
 		try {
-			const langs = window.electron && window.electron.getPreferredSystemLanguagesSync ? window.electron.getPreferredSystemLanguagesSync() : [];
-			const l = (langs[0] || navigator.language || "en").toLowerCase();
+			let preferred;
+			try { preferred = window.electron?.getPreferredSystemLanguagesSync?.()?.[0]; } catch (e) {}
+			const l = (preferred || navigator.language || "en").toLowerCase();
 			if (l.startsWith("zh")) return "zh";
 			if (l.startsWith("pl")) return "pl";
 			return "en";
@@ -108,6 +109,53 @@
 			lb_new_note: "New map? Close this window and click New Game — hosting stays active, the world is sent to players when you enter it.",
 			host_enter_world_first: "Enter your world first (Continue / Load Game) — it will be sent to players automatically.",
 			tf_deploy_host: "Test Flight: only the host can pick the landing site (deploy / redeploy)",
+			joining_lobby: "Joining room…",
+			lb_host: "host",
+			player: "Player",
+			net_lan: "LAN",
+			net_direct: "Internet",
+			ping: "Ping",
+			click_copy: "Click to copy",
+			lobby_mask: "Lobby ID: ●●●●●●…{0} 📋 (click = copy)",
+			version_detail: "[{0}: {1} / you: {2}]",
+			old_mod: "OLD mod (<= 0.9.7)!",
+			build_mismatch: "⚠ DIFFERENT GAME BUILDS! [{0}] — update the game on both sides",
+			recovering: " (recovering {0})",
+			preview_threshold: "Selection preview threshold: {0}",
+			preview_default: " (game default)",
+			preview_simple: " (always simplified)",
+			bad_port: "port?",
+			clipboard_error: "clipboard: {0}",
+			load_unavailable: "game.load?",
+			load_failed: "load failed",
+			me: "me",
+			feature_dig: "dig",
+			feature_build: "build",
+			feature_vacuum: "vacuum",
+			feature_pipes: "pipes",
+			feature_delete: "delete",
+			stat_lag: "lag",
+			stat_qd: "qd",
+			stat_gp: "gp",
+			stat_if: "if",
+			stat_ser: "ser",
+			stat_raw: "raw",
+			stat_lanes: "lanes",
+			stat_cut: "cut",
+			stat_age: "nearAge",
+			stat_late: "late",
+			stat_hold: "hold",
+			stat_tok: "tok",
+			stat_vp: "vp",
+			stat_radius: "+r",
+			stat_skip: "skip",
+			stat_tx: "tx",
+			stat_vis: "vis",
+			stat_gap: "gap",
+			stat_mirror: "mirror",
+			stat_snap: "snap",
+			lobby_id_missing: "lobby id not found in callback payload: {0}",
+			unknown_error: "Unknown error",
 		},
 		pl: {
 			offline: "offline", btn_host: "Host (Steam)", btn_invite: "Zaproś", btn_host_lan: "Host LAN",
@@ -176,73 +224,129 @@
 			lb_new_note: "Nowa mapa? Zamknij to okno i kliknij Nowa — hosting zostaje aktywny, świat wyśle się graczom gdy do niego wejdziesz.",
 			host_enter_world_first: "Najpierw wejdź do świata (Kontynuuj / Wczytaj) — graczom wyśle się automatycznie.",
 			tf_deploy_host: "Test Flight: miejsce lądowania (deploy / redeploy) wybiera tylko host",
+			joining_lobby: "Dołączanie do lobby…",
+			lb_host: "host",
+			player: "Gracz",
+			click_copy: "Kliknij, aby skopiować",
+			lobby_mask: "ID lobby: ●●●●●●…{0} 📋 (kliknij, aby skopiować)",
+			me: "ja",
+			stat_mirror: "lustro",
 		},
 		zh: {
-			offline: "离线", btn_host: "创建房间 (Steam)", btn_invite: "邀请", btn_host_lan: "局域网主机",
-			btn_join_lan: "按地址加入", btn_connect: "连接", btn_stop: "停止", btn_send_world: "发送世界", btn_resync: "重新同步",
-			host_paused: "房主已暂停(菜单中)——世界已冻结,将自动恢复", sync_stalled: "已 {0} 秒未收到房主的世界数据…",
-			reconnecting: "连接已断开——正在重新连接(第 {0}/5 次尝试)…",
-			left_to_menu: "已离开合作会话(已返回主菜单)",
-			chat_ph: "聊天消息…", chat_me: "你",
-			btn_join_id: "通过ID加入(剪贴板)", lobby_copied: "已复制!",
-			clipboard_no_id: "剪贴板中没有房间ID——请先点击房主的绿色房间ID行进行复制",
-			hint: "点击标题栏隐藏 (Ctrl+Shift+H)", by: "作者:" + AUTHOR + " + " + CONTRIBUTORS,
-			hosting_steam: "正在创建房间(Steam)——邀请你的朋友吧!", hosting_lan: (p) => "正在创建房间(局域网 :" + p + ")",
-			joined: (tr) => "已连接到房主(" + tr + ")", players: (n) => "在线玩家:" + n,
-			status_host: (tr, n) => "房主(" + tr + ")——玩家:" + n, status_client: (n) => "已连接——玩家:" + n,
-			player_left: (n) => "玩家已离开。在线人数:" + n, error: (m) => "错误:" + m,
-			creating_lobby: "正在创建房间...", connect_first: "请先连接!",
-			no_saves: "没有存档——请先保存游戏", exporting: (n) => "正在导出世界 '" + n + "'...",
-			export_err: (m) => "导出错误:" + m, import_err: (m) => "导入错误:" + m,
-			decode_err: (m) => "世界解码错误:" + m,
-			world_sent: (kb, ch) => "世界已发送(" + kb + " KB," + ch + " 部分)",
-			world_imported: (n) => "世界 '" + n + "' 已导入!请加载它:菜单 → 加载游戏",
-			world_imported_loaded: (n) => "已加入房主的世界 '" + n + "'——你已进入游戏!",
-			tech_rejected: (id) => "研究 '" + id + "' 被主机拒绝(条件/费用不足)— 请重试",
-			tech_repaired: (n) => "已修复 " + n + " 个损坏的研究解锁 — 建筑/物品已恢复",
-			waiting_host_world: "已连接——正在等待房主进入世界(将自动加载)...",
-			receiving: (a, b) => "正在接收世界:" + a + "/" + b,
-			other_world: "⚠ 你不在房主的世界中!房主:点击'发送世界'。你:菜单 → 加载游戏 → 加载收到的存档。",
-			dims_differ: (a, b) => "⚠ 世界大小不同(" + a + " 对比房主的 " + b + ")——请通过加载游戏来加载房主的存档。",
-			hairpin_hint: "连接被拒绝。如果房主和你在同一个网络中,请使用他的局域网地址(192.168.x.x)——路由器通常不允许连接到自己的公网 IP。",
-			sync_up: (kb, ch, q) => "上传:" + kb + " KB/s," + ch + " 区块/s,队列 " + q,
-			sync_down: (kb, ch, q) => "房主镜像:" + kb + " KB/s," + ch + " 区块/s" + (q > 0 ? " ——还剩 " + q + " 个区块" : ""),
-			relay_slow: (sec) => "Steam 中继正在限速(往返 " + sec + " 秒)。请房主改用“主机(互联网 — 直连)”,并按地址加入 — 中继无法承载实时世界。",
-			loading_world: "正在加载房主的世界...(大地图可能需要几分钟——游戏可能看起来像卡住了)",
-			join_prompt: "房主地址(ip 或 ip:port):",
-			ver_mismatch: "模组版本不匹配——双方玩家都必须更新 SandTogether!",
-			hooks_off: "此游戏版本无法同步：{0}（请重新安装模组：{1}）",
-			waiting_world: "已连接。正在等待房主的世界——房主需要点击'发送世界',然后你:菜单 → 加载游戏。",
-			unsupported: "⚠ 不支持的游戏版本——游戏已更新并导致模组失效。请重新运行安装程序,或前往创意工坊页面查看更新。",
+			offline: "未联机", btn_host: "创建 Steam 房间", btn_invite: "邀请好友", btn_host_lan: "创建局域网房间",
+			btn_join_lan: "通过地址加入", btn_connect: "连接", btn_stop: "断开连接", btn_send_world: "发送世界", btn_resync: "重新同步",
+			host_paused: "房主打开了菜单，游戏已暂停。房主关闭菜单后会自动继续。",
+			sync_stalled: "已有 {0} 秒没收到房主的世界数据…",
+			reconnecting: "连接已断开，正在重连（第 {0} 次，共 5 次）…",
+			left_to_menu: "已退出联机并返回主菜单",
+			chat_ph: "输入消息，按回车发送…", chat_me: "我",
+			btn_join_id: "通过房间号加入", lobby_copied: "已复制房间号",
+			clipboard_no_id: "剪贴板里没有有效的房间号。请让房主点击绿色的房间号，复制后发给你。收到后，复制号码再加入。",
+			hint: "点击标题栏或按 Ctrl+Shift+H 收起面板", by: "作者：" + AUTHOR + "　贡献者：" + CONTRIBUTORS,
+			hosting_steam: "Steam 房间已创建，快邀请好友加入吧！", hosting_lan: (p) => "局域网房间已创建（端口 " + p + "）",
+			joined: (tr) => "已连接到房主（" + tr + "）", players: (n) => "当前在线 " + n + " 人",
+			status_host: (tr, n) => "你是房主（" + tr + "） · " + n + " 人在线", status_client: (n) => "已加入房间 · " + n + " 人在线",
+			player_left: (n) => "有玩家离开了房间，当前在线 " + n + " 人", error: (m) => "出错了：" + errorDetailZh(m),
+			creating_lobby: "正在创建房间…", connect_first: "请先创建或加入房间",
+			no_saves: "还没有存档，请先保存游戏。", exporting: (n) => "正在导出世界“" + n + "”…",
+			export_err: (m) => "导出世界失败：" + m, import_err: (m) => "导入世界失败：" + m,
+			decode_err: (m) => "无法解析世界数据：" + m,
+			world_sent: (kb, ch) => "世界已发送（" + kb + " KB，共 " + ch + " 个数据包）",
+			world_imported: (n) => "已导入世界“" + n + "”。请在主菜单中选择“载入游戏”，打开这个存档。",
+			world_imported_loaded: (n) => "已加入房主的世界“" + n + "”",
+			tech_rejected: (id) => "研究“" + id + "”未通过房主端检查。请确认已满足研究条件且资源充足，再试一次。",
+			tech_repaired: (n) => "已修复 " + n + " 项研究进度，相关建筑和物品已恢复。",
+			hairpin_hint: "连接被拒绝。如果你和房主在同一局域网，请改用房主的内网地址（如 192.168.x.x）。多数路由器不支持从内网连接自己的公网 IP。",
+			waiting_host_world: "已连接。等房主进入世界后，你会自动加入。",
+			receiving: (a, b) => "正在接收世界数据（" + a + "/" + b + "）",
+			other_world: "⚠ 你和房主不在同一个世界。请让房主点击“发送世界”，再从主菜单的“载入游戏”打开收到的存档。",
+			dims_differ: (a, b) => "⚠ 世界尺寸不一致（你的世界 " + a + "，房主的世界 " + b + "）。请在“载入游戏”中选择房主的存档。",
+			sync_up: (kb, ch, q) => "上传 " + kb + " KB/s · 每秒 " + ch + " 个区块 · 待发送 " + q + " 个",
+			sync_down: (kb, ch, q) => "接收 " + kb + " KB/s · 每秒 " + ch + " 个区块" + (q > 0 ? " · 剩余 " + q + " 个区块" : ""),
+			relay_slow: (sec) => "Steam 中继延迟过高（往返 " + sec + " 秒），世界无法实时同步。请让房主改用“创建直连房间”，然后你再点“通过地址加入”。",
+			loading_world: "正在载入房主的世界… 大地图可能需要几分钟，画面暂时不动时请耐心等待。",
+			join_prompt: "请输入房主的 IP 地址或 IP:端口",
+			ver_mismatch: "模组版本不兼容，请所有玩家更新 SandTogether。",
+			hooks_off: "当前游戏版本无法同步以下操作：{0}。请 {1} 重新安装模组。",
+			waiting_world: "已连接，正在等待世界数据。请让房主点击“发送世界”，收到存档后在主菜单选择“载入游戏”。",
+			unsupported: "⚠ 模组暂不支持当前游戏版本。请重新运行安装程序，或前往创意工坊查看模组更新。",
 			mp_btn: "多人游戏",
-			lb_title: "多人游戏", lb_sub: "SandTogether 合作模式——最多4名玩家",
-			lb_host_steam_d: "通过互联网游玩——从Steam好友列表邀请朋友",
-			lb_host_lan_d: "局域网或VPN(Tailscale、Radmin等)",
-			lb_join_lan_d: "粘贴好友给你的地址 (ip:port/code) — 互联网房主、局域网和 VPN 均可",
-			lb_join_id_d: "使用复制到剪贴板的房间ID加入",
-			lb_close: "✕", lb_disconnect: "断开连接", lb_players: "玩家", lb_you: "你",
-			lb_id: "房间ID", lb_copy: "复制", lb_copied: "已复制!", lb_invite: "邀请朋友",
-			lb_play_last: "▶ 加载最新存档并开始游戏",
-			lb_play_note: "你的世界会自动发送给已加入的玩家。你也可以直接使用继续/加载游戏。",
-			lb_wait_host: "正在等待房主的世界——它会自动下载并加载。",
-			lb_hint: "提示:Steam邀请可以在任何时候接受——其余的都会自动完成。",
-			btn_host_direct: "创建房间(互联网 — 直连)",
-			lb_host_direct_d: "全速直连,不经过Steam中继。自动在路由器上开放端口(UPnP)。",
-			direct_ready: "直连主机模式 — 把下面的地址发给朋友",
-			direct_no_upnp: "端口未自动开放 — 请在路由器上转发 TCP {0},然后分享地址",
-			bridge_old: "模组桥接已过期 — 请重启游戏(自动更新)或重新运行安装程序 / patch.js",
-			direct_addr: "你的地址", direct_show: "显示", direct_hide: "隐藏", direct_copied: "地址已复制!",
-			direct_hidden_hint: "已刻意隐藏 — 直播安全", lan_addr_ph: "ip:端口/代码",
-			lb_steps: "1) 邀请朋友   2) 点击开始游戏——他们会自动加入你的地图",
-			badge_offline: "○ 离线——未连接",
-			badge_host: (tr) => "● 正在创建房间(" + tr + ")",
-			badge_client: (tr) => "● 已连接(" + tr + ")——你是一名玩家",
-			chat_joined: (n) => n + " 加入了",
-			chat_left: (n) => n + " 离开了",
-			lb_nick: "你的昵称",
-			lb_pick_save: "📂 选择存档...", lb_pick_save_d: "加载指定的世界而不是最新的存档",
-			lb_new_note: "新地图?关闭此窗口并点击新游戏——创建房间状态保持激活,当你进入世界后会自动发送给玩家。",
-			host_enter_world_first: "请先进入你的世界(继续/加载游戏)——将自动发送给玩家。",
+			lb_title: "多人游戏", lb_sub: "SandTogether 联机合作 · 最多 4 人",
+			lb_host_steam_d: "通过 Steam 好友列表邀请好友一起玩。",
+			lb_host_lan_d: "适用于同一局域网，或通过 Tailscale、Radmin 等工具组建的虚拟局域网。",
+			lb_join_lan_d: "粘贴房主发来的完整地址（IP:端口/连接码）。支持公网直连、局域网和 VPN。",
+			lb_join_id_d: "先复制房主发来的 Steam 房间号，再点击此处加入。",
+			lb_close: "✕", lb_disconnect: "断开连接", lb_players: "房间成员", lb_you: "你",
+			lb_id: "房间号", lb_copy: "复制", lb_copied: "已复制", lb_invite: "邀请好友",
+			lb_play_last: "▶ 继续上次游戏",
+			lb_play_note: "载入最近的存档，房间里的好友会自动加入。也可以在主菜单选择“继续游戏”或“载入游戏”。",
+			lb_wait_host: "正在等待房主进入世界，届时会自动下载并载入存档。",
+			lb_hint: "随时都可以接受 Steam 邀请，接受后会自动加入好友的房间。",
+			btn_host_direct: "创建直连房间",
+			lb_host_direct_d: "通过公网直连，绕过 Steam 中继。将尝试通过 UPnP 自动开放路由器端口。",
+			direct_ready: "直连房间已创建，请将下方的连接地址发给好友。",
+			direct_no_upnp: "未能自动开放端口。请先在路由器上设置 TCP 端口 {0} 的转发规则，再将连接地址发给好友。",
+			bridge_old: "模组的网络组件版本过旧。请重启游戏，让模组自动更新。若问题依旧，请重新运行安装程序或 patch.js。",
+			direct_addr: "连接地址", direct_show: "显示", direct_hide: "隐藏", direct_copied: "已复制连接地址",
+			direct_hidden_hint: "地址默认隐藏，直播时也可直接复制。", lan_addr_ph: "IP:端口/连接码",
+			lb_steps: "先邀请好友，再载入存档。好友会自动加入你的世界。",
+			badge_offline: "○ 未联机",
+			badge_host: (tr) => "● 你是房主（" + tr + "）",
+			badge_client: (tr) => "● 已加入房间（" + tr + "）",
+			chat_joined: (n) => n + " 加入了房间",
+			chat_left: (n) => n + " 离开了房间",
+			lb_nick: "昵称",
+			lb_pick_save: "📂 选择存档…", lb_pick_save_d: "从存档列表中选择要一起玩的世界。",
+			lb_new_note: "想开新地图？关掉这个窗口，在主菜单选择“新游戏”。房间会保留，进入新世界后好友会自动加入。",
+			host_enter_world_first: "请先选择“继续游戏”或“载入游戏”进入世界，存档会自动发送给其他玩家。",
+			tf_deploy_host: "试飞模式下，无论首次部署还是重新部署，都由房主选择着陆点。",
+			joining_lobby: "正在加入房间…",
+			lb_host: "房主",
+			player: "玩家",
+			net_lan: "局域网",
+			net_direct: "公网直连",
+			ping: "延迟",
+			click_copy: "点击复制",
+			lobby_mask: "房间号：●●●●●●…{0} 📋（点击复制）",
+			version_detail: "（{0} 的版本：{1}，你的版本：{2}）",
+			old_mod: "旧版模组（0.9.7 或更早）",
+			build_mismatch: "⚠ 你和 {0} 的游戏版本不同，请双方都更新游戏。",
+			recovering: "（正在补收 {0} 个数据包）",
+			preview_threshold: "选区预览简化阈值：{0}",
+			preview_default: "（游戏默认值）",
+			preview_simple: "（始终简化）",
+			bad_port: "端口号应为 1 到 65535 之间的整数。",
+			clipboard_error: "无法读取剪贴板：{0}",
+			load_unavailable: "暂时无法载入存档，请稍后再试。",
+			load_failed: "载入存档失败。",
+			me: "我",
+			feature_dig: "挖掘",
+			feature_build: "建造",
+			feature_vacuum: "吸取",
+			feature_pipes: "铺设管道",
+			feature_delete: "拆除",
+			stat_lag: "延迟",
+			stat_qd: "待处理",
+			stat_gp: "有效速率",
+			stat_if: "在途",
+			stat_ser: "序列化",
+			stat_raw: "未压缩",
+			stat_lanes: "优先/附近/远处",
+			stat_cut: "回队",
+			stat_age: "附近区块间隔",
+			stat_late: "超时",
+			stat_hold: "等待",
+			stat_tok: "可用额度",
+			stat_vp: "视野",
+			stat_radius: "+范围",
+			stat_skip: "跳过",
+			stat_tx: "发送",
+			stat_vis: "可见区块",
+			stat_gap: "间隔",
+			stat_mirror: "镜像同步",
+			stat_snap: "快照",
+			lobby_id_missing: "Steam 没有返回房间号：{0}",
+			unknown_error: "未知错误",
 		},
 	};
 	const t = (key, ...args) => {
@@ -252,6 +356,36 @@
 		// "No world data from host for {0}s..." or "reconnecting (attempt {0}/5)".
 		return args.length ? String(v).replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? String(args[i]) : m)) : v;
 	};
+
+	// Localize known main-process messages for display only. Keep unknown diagnostics intact.
+	const ZH_ERRORS = new Map([
+		["host refused the session code — paste the full address including /code", "连接码无效。请粘贴房主发来的完整地址，包括末尾的“/连接码”。"],
+		["handshake failed", "连接握手失败，请确认房主的地址和端口。"],
+		["reconnect failed after 5 tries", "重连 5 次后仍未能连接到房主。"],
+		["P2P connect fail", "无法建立 Steam 点对点连接。"],
+		["rejoin failed after 5 tries", "已尝试 5 次，仍无法重新加入房间。"],
+		["Steam client niedostępny", "无法连接到 Steam 客户端，请确认 Steam 已启动并登录。"],
+		["brak lobby", "尚未创建或加入房间。"],
+		["ECONNREFUSED", "连接被拒绝，请确认房主已开房且地址无误。"],
+		["ECONNRESET", "连接被对方重置，请重新加入房间。"],
+		["ETIMEDOUT", "连接超时，请检查网络后重试。"],
+		["ENOTFOUND", "找不到主机，请检查连接地址。"],
+		["EADDRINUSE", "端口已被占用，请关闭占用该端口的程序后重试。"],
+		["EHOSTUNREACH", "无法连接到房主，请检查网络和连接地址。"],
+		["ENETUNREACH", "网络不可用，请检查网络连接。"],
+	]);
+	function errorDetailZh(message) {
+		if (!message || message === "?") return t("unknown_error");
+		if (ZH_ERRORS.has(message)) return ZH_ERRORS.get(message);
+		const missing = "lobby id not found in callback payload: ";
+		if (typeof message === "string" && message.startsWith(missing)) return t("lobby_id_missing", message.slice(missing.length));
+		const code = /\bE[A-Z]+\b/.exec(message);
+		return code && ZH_ERRORS.has(code[0]) ? ZH_ERRORS.get(code[0]) + "（" + code[0] + "）" : message;
+	}
+	const transportName = (tr) => tr === "steam" ? "Steam" : t(ST._directMode ? "net_direct" : "net_lan");
+	const labelSep = LANG === "zh" ? "：" : ": ";
+	// Enter can confirm a Chinese IME candidate without submitting the chat or address field.
+	const submitKey = (e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229;
 
 	const ST = (window.SandTogether = {
 		version: VER,
@@ -839,7 +973,7 @@
 		};
 		const me = ST.net.role;
 		if (me === "host" || me === "client") {
-			lacks(hookList(), me, ST._myNick || "me");
+			lacks(hookList(), me, ST._myNick || t("me"));
 			for (const [, p] of ST.peers) lacks(p.hooks, me === "host" ? "client" : "host", p.nick || "?");
 		}
 		const sig = JSON.stringify(off);
@@ -847,7 +981,7 @@
 			ST._featOffSig = sig;
 			if (sig !== "{}") {
 				log("HOOKS: not synced on this game build:", sig, "— reinstall the mod on that side");
-				setStatus(t("hooks_off", Object.keys(off).join(", "), [...new Set([].concat(...Object.values(off)).map((x) => x.split(":")[0]))].join(", ")), "#fd5");
+				setStatus(t("hooks_off", Object.keys(off).map((f) => t("feature_" + f)).join(LANG === "zh" ? "、" : ", "), [...new Set([].concat(...Object.values(off)).map((x) => x.split(":")[0]))].join(LANG === "zh" ? "、" : ", ")), "#fd5");
 			}
 		}
 		ST._featOff = off;
@@ -1016,6 +1150,7 @@
 
 	const setStatus = (text, color) => {
 		if (ST._hud) { const el = ST._hud.querySelector("#st-status"); el.textContent = text; el.style.color = color || "#8f8"; }
+		if (ST._lobbyOpen) updateJoinStatus();
 	};
 	const setSyncInfo = (text) => {
 		if (ST._hud) ST._hud.querySelector("#st-sync").textContent = text;
@@ -1027,7 +1162,7 @@
 			const lg = ST._hud.querySelector("#st-chat-log");
 			if (!lg) return;
 			const line = document.createElement("div");
-			const b = document.createElement("b"); b.textContent = nick + ": "; b.style.color = "#7af";
+			const b = document.createElement("b"); b.textContent = nick + labelSep; b.style.color = "#7af";
 			line.appendChild(b); line.appendChild(document.createTextNode(text));
 			lg.appendChild(line);
 			while (lg.children.length > 5) lg.removeChild(lg.firstChild);
@@ -1060,7 +1195,7 @@
 			if (ev.kind === "hosting") {
 				ST.net.role = "host"; ST.net.transport = ev.transport;
 				if (ev.transport === "steam") { ST._joinCode = null; ST._lanAddr = null; ST._directAddr = null; }
-				setStatus(ev.transport === "steam" ? t("hosting_steam") : (ST._directMode ? t("direct_ready") : t("hosting_lan", ev.port) + (ST._joinCode ? " — " + lanAddrsText() : "")));
+				setStatus(ev.transport === "steam" ? t("hosting_steam") : (ST._directMode ? t("direct_ready") : t("hosting_lan", ev.port) + (ST._joinCode && !ST._lobbyOpen ? " — " + lanAddrsText() : "")));
 				ST.net.lobbyId = ev.lobbyId || null; ST._autoSentWid = null; // reset auto-send; remember lobbyId
 				resetWorldQueue(); // new host session starts clean, peer-connected re-queues the full world
 					updateLobbyIdDisplay();
@@ -1079,7 +1214,7 @@
 				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = []; if (ST._projSent) ST._projSent.clear(); // state from the previous session = different coordinates/world
 				// own nick (localStorage) broadcast via the existing hello protocol — no changes to the IPC bridge
 				if (ST._nickCustom) { try { net.send({ t: "hello", nick: ST._nickCustom }); } catch (e) {} }
-				setStatus(t("joined", ev.transport));
+				setStatus(t("joined", transportName(ev.transport)));
 			} else if (ev.kind === "peer-hello" || ev.kind === "peer-connected") {
 				const isNew = !ST.peers.has(ev.id);
 				if (isNew) ST.peers.set(ev.id, { nick: ev.nick || "?", x: 0, y: 0, tx: 0, ty: 0, lastSeen: performance.now() });
@@ -1161,7 +1296,7 @@
 				if (ST.state) profileSave(ST.state); // przed resetem roli (isClientSync jeszcze true)
 				autoLoadClear();
 				ST._greeted.clear(); ST.net.role = "idle"; ST.peers.clear(); removeAllPeerPuppets(); setStatus(t("offline"), "#aaa"); showInviteButton(false); ST.net.lobbyId = null; updateLobbyIdDisplay(); updatePingDisplay();
-				ST._joinCode = null; ST._lanAddr = null; ST._directAddr = null;
+				ST._joinCode = null; ST._lanAddr = null; ST._directAddr = null; ST._directShown = false;
 				ST._fireQ = []; ST._cryoQ = []; ST._grabbedCells.clear(); ST._placedCells.clear(); ST._volcQ = []; ST._caulkQ = []; ST._caulkRmQ = []; ST._shakeQ = [];
 				ST._gotHostWorld = false;
 				ST._featOff = null; ST._featOffSig = null; // the next session exchanges hook sets again
@@ -1176,8 +1311,8 @@
 				const A = ip ? +ip[1] : 0, B = ip ? +ip[2] : 0;
 				const priv = A === 127 || A === 10 || (A === 192 && B === 168) || (A === 172 && B >= 16 && B <= 31);
 				if (!priv) { setStatus(t("hairpin_hint"), "#fd5"); log("HINT: refused connection to public IP — from the same network use the host's local address (router does not do loopback)"); }
-			}
-			if (ev.kind === "error") setStatus(t("error", ev.message), "#f66");
+				else setStatus(t("error", ev.message), "#f66");
+			} else if (ev.kind === "error") setStatus(t("error", ev.message), "#f66");
 			updatePanel(); // badge/buttons/player list reflect EVERY network state change
 			if (ST._lobbyOpen) renderLobby(false);
 		});
@@ -1214,7 +1349,7 @@
 			// 0.9.262: these two lines used to carry hardcoded Polish text, bypassing the language table
 			// every other status message goes through. Now they use t() like the rest.
 			if (s.role === "host") {
-				setStatus(t("status_host", s.transport, s.peers.length + 1));
+				setStatus(t("status_host", transportName(s.transport), s.peers.length + 1));
 				// 0.9.291: the HOST's renderer reloaded with clients already connected (entering a world, the game's
 				// "Updating your world" save migration). ST.peers is rebuilt from the main process without modVer, and
 				// a client whose own renderer did not reload afterwards never announces itself again, so the host kept
@@ -1412,7 +1547,7 @@
 						setTimeout(() => askVer(attempt + 1), attempt === 1 ? 7000 : 13000);
 						return;
 					}
-					setStatus(t("ver_mismatch") + " [" + (pp.nick || from) + ": OLD mod (<= 0.9.7)! / you: " + VER + "]", "#f66");
+					setStatus(t("ver_mismatch") + " " + t("version_detail", pp.nick || from, t("old_mod"), VER), "#f66");
 					log("PEER ON OLD MOD (no mver response after 25 s):", pp.nick || from, "— must run install.bat!");
 				};
 				setTimeout(() => askVer(1), 5000);
@@ -1487,14 +1622,14 @@
 			if (!msg.r) { try { net.send(mverMsg(true), from); } catch (e) {} }
 			if (p) { p.proto = msg.pv; p.hooks = Array.isArray(msg.hk) ? msg.hk : null; }
 			if (!sameProto(p || { modVer: msg.v, proto: msg.pv })) {
-				setStatus(t("ver_mismatch") + " [" + ((p && p.nick) || from) + ": " + msg.v + " / you: " + VER + "]", "#f66");
+				setStatus(t("ver_mismatch") + " " + t("version_detail", (p && p.nick) || from, msg.v, VER), "#f66");
 				log("DIFFERENT MOD VERSIONS:", from, "ma", msg.v, "proto", msg.pv, "— I have", VER, "proto", PROTO_VER);
 			} else if (msg.v !== VER) log("mod release differs at", (p && p.nick) || from, "->", msg.v, "/ mine", VER, "— same protocol v" + PROTO_VER + ", compatible");
 			else log("mod version OK at", (p && p.nick) || from, "->", msg.v);
 			checkHookFeatures();
 			// GAME build fingerprint (guard R3): different builds = different element enums/anchors → warn instead of silent corruption
 			if (msg.gf && ST._gameFp && msg.gf !== ST._gameFp) {
-				setStatus("⚠ DIFFERENT GAME BUILDS! [" + ((p && p.nick) || from) + "] — update the game on both sides", "#f66");
+				setStatus(t("build_mismatch", (p && p.nick) || from), "#f66");
 				log("DIFFERENT GAME BUILDS:", from, "ma", msg.gf, "— I have", ST._gameFp);
 			}
 		} else if (msg.t === "wi") {
@@ -1870,7 +2005,7 @@
 				const miss = missingRxIndices();
 				if (miss.length) {
 					net.send({ t: "world-need", tid: rx.tid, idx: miss.slice(0, 200) }, rx.from);
-					setStatus(t("receiving", rx.got, rx.total) + " (recovering " + miss.length + ")", "#ff5");
+					setStatus(t("receiving", rx.got, rx.total) + t("recovering", miss.length), "#ff5");
 				}
 			} else setStatus(t("receiving", rx.got, rx.total), "#ff5");
 			scheduleRxCheck();
@@ -2791,26 +2926,26 @@
 			if (now - w.statT > 2000) {
 				// lag and rate appended raw, no i18n: this is a diagnostic readout, not player facing text.
 				// Blank when no client acks, so an un-throttled session does not show a misleading zero.
-				const cc = (w.ackSeen ? "  lag " + w.lag + "/" + Math.round(w.lagMs || 0) + "ms (" + Math.round(w.rate * 100) + "%)" + (w.qd ? " qd" + w.qd : "") + (w.goodput ? " gp" + Math.round(w.goodput / 1024) + "KB/s if" + Math.round((w.inflight || 0) / 1024) + "KB" : "") : "") + "  x" + (Math.round((w.boost || 1) * 10) / 10) + "  ser " + Math.round(w.serMs || 0) + "/" + Math.round(w.buildMs || 0) + "ms" + "  " + Math.round(1000/(w.gap||33)) + "Hz" + (w.rawMode ? "  raw" : "");
+				const cc = (w.ackSeen ? "  " + t("stat_lag") + " " + w.lag + "/" + Math.round(w.lagMs || 0) + "ms (" + Math.round(w.rate * 100) + "%)" + (w.qd ? " " + t("stat_qd") + w.qd : "") + (w.goodput ? " " + t("stat_gp") + Math.round(w.goodput / 1024) + "KB/s " + t("stat_if") + Math.round((w.inflight || 0) / 1024) + "KB" : "") : "") + "  x" + (Math.round((w.boost || 1) * 10) / 10) + "  " + t("stat_ser") + " " + Math.round(w.serMs || 0) + "/" + Math.round(w.buildMs || 0) + "ms" + "  " + Math.round(1000/(w.gap||33)) + "Hz" + (w.rawMode ? "  " + t("stat_raw") : "");
 				// 0.9.266 diagnostics for the "freezes for 1-2 s every 5 s" report:
 				//   lanes  = chunks picked per batch from the priority / near-player / distant lanes
 				//   cut    = chunks selected but dropped by the budget and pushed back into the queue
 				//   nearAge= how old a chunk beside a player is when we pick it again (average / worst)
 				//   hold   = milliseconds the in-flight gate kept the mirror waiting in this window
 				const batches = Math.max(1, w.statN || 1);
-				const dg = "  lanes " + Math.round((w.lanP || 0) / batches) + "/" + Math.round((w.lanN || 0) / batches)
+				const dg = "  " + t("stat_lanes") + " " + Math.round((w.lanP || 0) / batches) + "/" + Math.round((w.lanN || 0) / batches)
 					+ "/" + Math.round((w.lanF || 0) / batches)
-					+ (w.cut ? "  cut " + w.cut : "")
-					+ (w.naN ? "  nearAge " + Math.round(w.naSum / w.naN) + "/" + Math.round(w.naMax || 0) + "ms late" + (w.naLate || 0) + "/" + w.naN : "")
-					+ (w.holdMs ? "  hold " + Math.round(w.holdMs) + "ms" : "")
-					+ ("  tok " + Math.round((w.tok || 0) / 1024) + "KB")
-					+ ((w.oknaN || w.promN) ? "  vp " + (w.oknaN || 0) + (w.promN ? "+r" + w.promN : "") : "")
-					+ ((w.skIf || w.skTok) ? "  skip if" + (w.skIf || 0) + "/tok" + (w.skTok || 0) : "")
+					+ (w.cut ? "  " + t("stat_cut") + " " + w.cut : "")
+					+ (w.naN ? "  " + t("stat_age") + " " + Math.round(w.naSum / w.naN) + "/" + Math.round(w.naMax || 0) + "ms " + t("stat_late") + (w.naLate || 0) + "/" + w.naN : "")
+					+ (w.holdMs ? "  " + t("stat_hold") + " " + Math.round(w.holdMs) + "ms" : "")
+					+ ("  " + t("stat_tok") + " " + Math.round((w.tok || 0) / 1024) + "KB")
+					+ ((w.oknaN || w.promN) ? "  " + t("stat_vp") + " " + (w.oknaN || 0) + (w.promN ? t("stat_radius") + w.promN : "") : "")
+					+ ((w.skIf || w.skTok) ? "  " + t("stat_skip") + " " + t("stat_if") + (w.skIf || 0) + "/" + t("stat_tok") + (w.skTok || 0) : "")
 					+ (() => {
 						const tally = ST._tx; if (!tally) return "";
 						const lista = Object.keys(tally).filter((k) => k !== "wc").map((k) => [k, tally[k]]).sort((a, b) => b[1] - a[1]).slice(0, 3);
 						ST._tx = {};
-						return lista.length ? "  tx " + lista.map((p) => p[0] + " " + Math.round(p[1] / 1024) + "KB").join(" ") : "";
+						return lista.length ? "  " + t("stat_tx") + " " + lista.map((p) => p[0] + " " + Math.round(p[1] / 1024) + "KB").join(" ") : "";
 					})();
 				const info = t("sync_up", Math.round(w.applyBytes / 2048), Math.round(w.applyCount / 2), w.pending.size) + cc + dg;
 				setSyncInfo(info);
@@ -3159,10 +3294,10 @@
 			// of a large map (feedback from TCentraL: "no real progress to when it loads")
 			const info = t("sync_down", Math.round(w.applyBytes / 2048), Math.round(w.applyCount / 2), typeof msg.q === "number" ? msg.q : 0);
 			const okno = (w.vidN || w.vidGapN)
-				? "  vis " + Math.round((w.vidN || 0) / Math.max(0.001, (now - w.statT) / 1000)) + "/s"
-					+ (w.vidGapN ? " gap " + Math.round(w.vidGap / w.vidGapN) + "ms" : "")
+				? "  " + t("stat_vis") + " " + Math.round((w.vidN || 0) / Math.max(0.001, (now - w.statT) / 1000)) + "/s"
+					+ (w.vidGapN ? " " + t("stat_gap") + " " + Math.round(w.vidGap / w.vidGapN) + "ms" : "")
 				: "";   // 0.9.283: chunks landing ON MY SCREEN per second, and how stale each one was
-			const extra = "  lustro " + Math.round(w.applyMs || 0) + "/" + Math.round(w.applyWorst || 0) + "ms  snap " + Math.round(w.snapMs || 0) + "/" + Math.round(w.snapWorst || 0) + "ms" + okno;
+			const extra = "  " + t("stat_mirror") + " " + Math.round(w.applyMs || 0) + "/" + Math.round(w.applyWorst || 0) + "ms  " + t("stat_snap") + " " + Math.round(w.snapMs || 0) + "/" + Math.round(w.snapWorst || 0) + "ms" + okno;
 			setSyncInfo(info + extra);
 			log("SYNC-CLIENT", info + extra);
 			w.applyBytes = 0; w.applyCount = 0; w.statT = now; w.vidN = 0; w.vidGap = 0; w.vidGapN = 0;
@@ -7669,7 +7804,7 @@
 		if (!el) return;
 		// STREAMER-SAFE (MFeltmann): the ID is masked on screen — a click copies the FULL id to the clipboard
 		// without displaying it (stream viewers won't be able to join the lobby from the preview).
-		if (ST.net.lobbyId) { el.textContent = "Lobby ID: ●●●●●●…" + String(ST.net.lobbyId).slice(-3) + " 📋 (click = copy)"; el.style.display = "block"; }
+		if (ST.net.lobbyId) { el.textContent = t("lobby_mask", String(ST.net.lobbyId).slice(-3)); el.style.display = "block"; }
 		else el.style.display = "none";
 	}
 	// Local/VPN vs public address — only for the transport label in the HUD and lobby. Besides RFC1918 we also catch
@@ -7691,8 +7826,8 @@
 		if (!el) return;
 		if (!ST.peers.size) { el.textContent = ""; return; }
 		const parts = [];
-		for (const p of ST.peers.values()) parts.push((p.nick || "Player") + ": " + (p.ping != null ? p.ping + "ms" : "…"));
-		el.textContent = "Ping — " + parts.join("  |  ");
+		for (const p of ST.peers.values()) parts.push((p.nick || t("player")) + labelSep + (p.ping != null ? p.ping + "ms" : "…"));
+		el.textContent = t("ping") + " — " + parts.join("  |  ");
 		// Relay Valve: when a packet's round trip is measured in SECONDS, that's not a "weak connection" but a throttled relay —
 		// player actions sit in the same queue as world transfer, so nothing happens in the world.
 		try {
@@ -7712,7 +7847,7 @@
 		if (ST._hud) return;
 		const hud = document.createElement("div");
 		hud.id = "st-hud";
-		hud.style.cssText = "position:fixed;top:8px;right:8px;z-index:99999;background:rgba(10,10,14,.85);color:#ddd;font:12px monospace;padding:8px 10px;border:1px solid #444;border-radius:6px;user-select:none;min-width:210px";
+		hud.style.cssText = "position:fixed;top:8px;right:8px;z-index:99999;background:rgba(10,10,14,.85);color:#ddd;font:12px monospace;padding:8px 10px;border:1px solid #444;border-radius:6px;user-select:none;min-width:210px;max-width:calc(100vw - 40px);overflow-wrap:anywhere";
 		hud.innerHTML =
 			'<div id="st-head" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
 			'<span id="st-title-full" style="font-weight:bold;color:#ffb454">SandTogether <span style="color:#666">' + VER + '</span> <span style="color:#555;font-size:9px">' + t("by") + "</span></span>" +
@@ -7791,8 +7926,8 @@
 			const a = splitJoinAddr(lanInput.value);
 			if (!a.h) { lanInput.focus(); return; }
 			const port = parseInt(a.port || "27777", 10);
-			if (!(port > 0 && port < 65536)) { setStatus(t("error", "port?"), "#f66"); lanInput.focus(); return; }
-			setStatus(t("creating_lobby"));
+			if (!(port > 0 && port < 65536)) { setStatus(t("error", t("bad_port")), "#f66"); lanInput.focus(); return; }
+			setStatus(t("joining_lobby"));
 			const r = await net.joinWs(a.h, port, a.code);
 			if (!r.ok) setStatus(t("error", r.error), "#f66");
 			else { lanRow.style.display = "none"; lanInput.blur(); } // hand the keyboard back to the game
@@ -7800,7 +7935,7 @@
 		// Keys typed into the fields must not reach the game (the game's keyup does NOT filter INPUT elements;
 		// they bubble up to window — stopPropagation on the inputs cuts off this whole class of problem)
 		for (const el2 of [lanInput]) {
-			el2.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); doJoinLan(); } });
+			el2.addEventListener("keydown", (e) => { e.stopPropagation(); if (submitKey(e)) { e.preventDefault(); doJoinLan(); } });
 			el2.addEventListener("keyup", (e) => e.stopPropagation());
 		}
 		hud.querySelector("#st-join-lan").onclick = () => {
@@ -7819,7 +7954,7 @@
 			addChat(t("chat_me"), m);
 		};
 		hud.querySelector("#st-chat-send").onclick = chatSend;
-		chatIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); chatSend(); } });
+		chatIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (submitKey(e)) { e.preventDefault(); chatSend(); } });
 		chatIn.addEventListener("keyup", (e) => e.stopPropagation());
 		hud.querySelector("#st-stop").onclick = () => { setClientPaused(false); net.stop(); };
 		hud.querySelector("#st-send-world").onclick = sendWorld;
@@ -7827,14 +7962,14 @@
 		// Joining via Lobby ID from the clipboard (bypasses Steam invites — contributed by dotNine)
 		hud.querySelector("#st-join-id").onclick = async () => {
 			let id;
-			try { id = (await navigator.clipboard.readText()).trim(); } catch (e) { setStatus(t("error", "clipboard: " + e.message), "#f66"); return; }
+			try { id = (await navigator.clipboard.readText()).trim(); } catch (e) { setStatus(t("error", t("clipboard_error", e.message)), "#f66"); return; }
 			if (!id || !/^\d{5,}$/.test(id)) { setStatus(t("clipboard_no_id"), "#f66"); return; }
-			setStatus(t("creating_lobby"));
+			setStatus(t("joining_lobby"));
 			const r = await net.joinSteam(id);
 			if (!r.ok) setStatus(t("error", r.error), "#f66");
 		};
 		const lobbyEl = hud.querySelector("#st-lobbyid");
-		lobbyEl.style.cursor = "pointer"; lobbyEl.title = "Click to copy";
+		lobbyEl.style.cursor = "pointer"; lobbyEl.title = t("click_copy");
 		lobbyEl.onclick = async () => {
 			if (!ST.net.lobbyId) return;
 			try { await navigator.clipboard.writeText(ST.net.lobbyId); lobbyEl.textContent = t("lobby_copied"); setTimeout(updateLobbyIdDisplay, 900); }
@@ -7867,7 +8002,7 @@
 				ST._prevThrI = ((ST._prevThrI == null ? -1 : ST._prevThrI) + 1) % seq.length;
 				ST._prevThr = seq[ST._prevThrI];
 				applyPreviewThreshold("klawisz");
-				setStatus("Selection preview threshold: " + ST._prevThr + (ST._prevThr === 5000 ? " (game default)" : ST._prevThr === 0 ? " (always simplified)" : ""), "#fd5");
+				setStatus(t("preview_threshold", ST._prevThr) + (ST._prevThr === 5000 ? t("preview_default") : ST._prevThr === 0 ? t("preview_simple") : ""), "#fd5");
 			}
 		}, true);
 		ST._hud = hud;
@@ -8012,7 +8147,7 @@
 		const hud = document.getElementById("st-hud"); if (!hud) return;
 		const q = (id) => hud.querySelector(id);
 		const role = ST.net.role;
-		const trName = ST.net.transport === "steam" ? "Steam" : (ST._directMode ? "Internet" : "LAN");
+		const trName = transportName(ST.net.transport);
 		const badge = q("#st-badge");
 		const roleColor = role === "host" ? "#5f5" : role === "client" ? "#6cf" : "#f66";
 		if (badge) {
@@ -8046,7 +8181,7 @@
 					r.appendChild(d); r.appendChild(n); r.appendChild(i);
 					pl.appendChild(r);
 				};
-				mk("#5f5", ST._myNick || "Player", "(" + t("lb_you") + (role === "host" ? " · host)" : ")"));
+				mk("#5f5", ST._myNick || t("player"), "(" + t("lb_you") + (role === "host" ? " · " + t("lb_host") + ")" : ")"));
 				for (const [, pr] of ST.peers) {
 					const ok = !pr.modVer || sameProto(pr);
 					mk(ok ? "#5f5" : "#f66", pr.nick || "?", ok ? "" : pr.modVer);
@@ -8061,9 +8196,9 @@
 	// throw us out on re-render); our button is a separate fixed element
 	// positioned via getBoundingClientRect of the real buttons.
 	// ------------------------------------------------------------------
-	// texts in multiple game languages (PL/EN/DE/FR/ES) — anchor for the Multiplayer button position
-	const MENU_LEAF_TEXTS = ["kontynuuj", "continue", "weiter", "continuer", "continuar", "nowa", "new game", "neu", "wczytaj", "load game", "laden", "charger", "cargar", "opcje", "options", "optionen", "opciones", "wyjdź", "exit", "quit", "beenden", "quitter", "salir"];
-	const MENU_ANCHOR_TEXTS = ["mody", "mods", "mapy", "maps", "karten", "cartes", "mapas"];
+	// texts in multiple game languages (PL/EN/DE/FR/ES/ZH) — anchor for the Multiplayer button position
+	const MENU_LEAF_TEXTS = ["kontynuuj", "continue", "weiter", "continuer", "continuar", "nowa", "new game", "neu", "wczytaj", "load game", "laden", "charger", "cargar", "opcje", "options", "optionen", "opciones", "wyjdź", "exit", "quit", "beenden", "quitter", "salir", "继续游戏", "继续", "新游戏", "载入游戏", "加载游戏", "读取存档", "选项", "设置", "退出游戏", "退出"];
+	const MENU_ANCHOR_TEXTS = ["mody", "mods", "mapy", "maps", "karten", "cartes", "mapas", "模组", "地图"];
 
 	function findMenuLeaf(texts) {
 		const all = document.body.querySelectorAll("div,button,span,a,p");
@@ -8189,15 +8324,23 @@
 			const ts = (s) => s.timestamp || s.updatedAt || s.savedAt || s.time || s.date || 0;
 			saves.sort((a, b) => (ts(a) > ts(b) ? 1 : -1));
 			const save = saves[saves.length - 1];
-			if (!(ST.FH && ST.FH.game && typeof ST.FH.game.load === "function" && ST.state)) { setStatus(t("error", "game.load?"), "#f66"); return; }
+			if (!(ST.FH && ST.FH.game && typeof ST.FH.game.load === "function" && ST.state)) { setStatus(t("error", t("load_unavailable")), "#f66"); return; }
 			closeLobby();
 			log("lobby: loading last save:", save.name || save.id);
 			const lr = await ST.FH.game.load(ST.state, save.id);
-			if (lr && lr.success === false) throw new Error(lr.error || "load failed");
+			if (lr && lr.success === false) throw new Error(lr.error || t("load_failed"));
 			// auto-sending the save to players will be done by the host's frame hook (auto-send when the host is in the world)
 		} catch (e) { setStatus(t("error", e.message), "#f66"); log("lobby loadLatestAndPlay error:", e.message); }
 	}
 
+	function updateJoinStatus() {
+		const feedback = document.getElementById("st-join-status");
+		const status = document.getElementById("st-status");
+		if (feedback && status) {
+			feedback.textContent = status.textContent === t("offline") ? "" : status.textContent;
+			feedback.style.color = status.style.color;
+		}
+	}
 	function renderLobby(force) {
 		const ov = document.getElementById("st-lobby");
 		if (!ov || !ST._lobbyOpen) return;
@@ -8228,7 +8371,7 @@
 				// broadcast via the hello protocol on join / to new peers
 				const nickRow = document.createElement("div");
 				nickRow.style.cssText = "margin:0 0 8px;font-size:12px;color:#9fb6c9";
-				const nickLbl = document.createElement("span"); nickLbl.textContent = t("lb_nick") + ":  ";
+				const nickLbl = document.createElement("span"); nickLbl.textContent = t("lb_nick") + labelSep;
 				const nickIn = lbInput(t("lb_nick"), ST._nickCustom || ST._myNick || "", 150);
 				nickIn.maxLength = 24;
 				nickIn.addEventListener("input", () => {
@@ -8239,6 +8382,11 @@
 				});
 				nickRow.appendChild(nickLbl); nickRow.appendChild(nickIn);
 				p.appendChild(nickRow);
+				// Join errors in the HUD would otherwise sit behind the lobby overlay.
+				const feedback = document.createElement("div");
+				feedback.id = "st-join-status";
+				feedback.style.cssText = "font-size:12px;overflow-wrap:anywhere";
+				p.appendChild(feedback);
 				const bSteam = lbBtn(t("btn_host") /* Host (Steam) */, t("lb_host_steam_d"), true);
 				bSteam.onclick = async () => {
 					setStatus(t("creating_lobby"));
@@ -8289,22 +8437,22 @@
 					const a = splitJoinAddr(ip.value);
 					if (!a.h) { ip.focus(); return; }
 					const pn = parseInt(a.port || "27777", 10);
-					if (!(pn > 0 && pn < 65536)) { ip.focus(); return; }
-					setStatus(t("creating_lobby"));
+					if (!(pn > 0 && pn < 65536)) { setStatus(t("error", t("bad_port")), "#f66"); ip.focus(); return; }
+					setStatus(t("joining_lobby"));
 					const r = await net.joinWs(a.h, pn, a.code);
 					if (!r.ok) setStatus(t("error", r.error), "#f66");
 					renderLobby(true);
 				};
-				ip.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doJoin(); } });
+				ip.addEventListener("keydown", (e) => { if (submitKey(e)) { e.preventDefault(); doJoin(); } });
 				go.onclick = doJoin;
 				row.appendChild(ip); row.appendChild(go);
 				bJoin.onclick = () => { row.style.display = row.style.display === "none" ? "block" : "none"; if (row.style.display === "block") { ip.focus(); ip.select(); } };
 				p.appendChild(bJoin); p.appendChild(row);
 				const bId = lbBtn(t("btn_join_id"), t("lb_join_id_d"), false);
 				bId.onclick = async () => {
-					let id; try { id = (await navigator.clipboard.readText()).trim(); } catch (e) { setStatus(t("error", "clipboard: " + e.message), "#f66"); return; }
+					let id; try { id = (await navigator.clipboard.readText()).trim(); } catch (e) { setStatus(t("error", t("clipboard_error", e.message)), "#f66"); return; }
 					if (!id || !/^\d{5,}$/.test(id)) { setStatus(t("clipboard_no_id"), "#f66"); return; }
-					setStatus(t("creating_lobby"));
+					setStatus(t("joining_lobby"));
 					const r = await net.joinSteam(id);
 					if (!r.ok) setStatus(t("error", r.error), "#f66");
 					renderLobby(true);
@@ -8316,7 +8464,7 @@
 			} else {
 				// LOBBY: role badge + status + lobby id + invite + player list + world + disconnect
 				const badge = document.createElement("div");
-				const trName = ST.net.transport === "steam" ? "Steam" : (ST._directMode ? "Internet" : "LAN");
+				const trName = transportName(ST.net.transport);
 				badge.style.cssText = "font-weight:800;font-size:15px;margin:2px 0 4px;color:" + (ST.net.role === "host" ? "#5f5" : "#6cf");
 				badge.textContent = ST.net.role === "host" ? t("badge_host", trName) : t("badge_client", trName);
 				p.appendChild(badge);
@@ -8335,10 +8483,10 @@
 					p.appendChild(inv);
 					const idRow = document.createElement("div");
 					idRow.style.cssText = "font-size:12px;color:#9f9;margin:4px 0 8px;cursor:pointer";
-					idRow.id = "st-lb-id"; idRow.title = "Click to copy";
+					idRow.id = "st-lb-id"; idRow.title = t("click_copy");
 					idRow.onclick = async () => {
 						if (!ST.net.lobbyId) return;
-						try { await navigator.clipboard.writeText(ST.net.lobbyId); idRow.textContent = t("lb_id") + ": " + t("lb_copied"); } catch (e) {}
+						try { await navigator.clipboard.writeText(ST.net.lobbyId); idRow.textContent = t("lb_id") + labelSep + t("lb_copied"); } catch (e) {}
 					};
 					p.appendChild(idRow);
 				}
@@ -8348,7 +8496,7 @@
 					const list = ST._directAddr ? [{ ip: ST._directAddr }] : (ST._lanAddrs && ST._lanAddrs.length ? ST._lanAddrs : [{ ip: ST._lanAddr }]);
 					const row = document.createElement("div");
 					row.style.cssText = "margin:6px 0 4px;font-size:13px;color:#9f9;display:flex;align-items:center;gap:8px;flex-wrap:wrap";
-					const lbl = document.createElement("span"); lbl.style.color = "#9fb6c9"; lbl.textContent = t("direct_addr") + ":";
+					const lbl = document.createElement("span"); lbl.style.color = "#9fb6c9"; lbl.textContent = t("direct_addr") + labelSep.trim();
 					const vals = [];
 					const paint = () => { for (const v of vals) v.el.textContent = ST._directShown ? joinAddr(v.ip) : ("●●●.●●●.●●●.●●●:" + ST._directPort + (ST._joinCode ? "/●●●●●●" : "")); };
 					const eye = document.createElement("span");
@@ -8409,13 +8557,13 @@
 									try {
 										log("lobby: loading selected save:", sv.name || sv.id);
 										const lr = await ST.FH.game.load(ST.state, sv.id);
-										if (lr && lr.success === false) throw new Error(lr.error || "load failed");
+										if (lr && lr.success === false) throw new Error(lr.error || t("load_failed"));
 									} catch (e) { setStatus(t("error", e.message), "#f66"); }
 								};
 								list.appendChild(row);
 							}
 							if (!list.childElementCount) list.textContent = t("no_saves");
-						} catch (e) { list.textContent = "error: " + e.message; }
+						} catch (e) { list.textContent = t("error", e.message); }
 					};
 					p.appendChild(pick); p.appendChild(list);
 					const newNote = document.createElement("div");
@@ -8432,6 +8580,7 @@
 				p.appendChild(dc);
 			}
 			ov.appendChild(p);
+			if (view === "start") updateJoinStatus();
 		}
 		// dynamic refresh (without a rebuild — inputs don't lose focus)
 		if (view === "lobby") {
@@ -8443,7 +8592,7 @@
 			const idRow = document.getElementById("st-lb-id");
 			if (idRow && ST.net.lobbyId && idRow.textContent.indexOf(t("lb_copied")) < 0) {
 				const id = String(ST.net.lobbyId);
-				idRow.textContent = t("lb_id") + ": ●●●●●●" + id.slice(-3) + "  📋 (" + t("lb_copy") + ")";
+				idRow.textContent = t("lb_id") + labelSep + "●●●●●●" + id.slice(-3) + "  📋 (" + t("lb_copy") + ")";
 			}
 			const pl2 = document.getElementById("st-lb-players");
 			if (pl2) {
@@ -8457,7 +8606,7 @@
 					r.appendChild(dot); r.appendChild(nm); r.appendChild(inf);
 					return r;
 				};
-				pl2.appendChild(mk(ST._myNick || "Player", "(" + t("lb_you") + ") " + VER, true));
+				pl2.appendChild(mk(ST._myNick || t("player"), "(" + t("lb_you") + ") " + VER, true));
 				for (const [, pr] of ST.peers) pl2.appendChild(mk(pr.nick || "?", pr.modVer || "?", !pr.modVer || sameProto(pr)));
 			}
 		}
